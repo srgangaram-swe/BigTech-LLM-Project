@@ -1,0 +1,99 @@
+# Default end-to-end configuration. CPU-friendly: the full pipeline runs in a
+# few minutes on a laptop. Tune `training.epochs` / `data.n_trials` to trade
+# runtime for fidelity. Override any field from the CLI, e.g.:
+#   neuro-llm-lab run-full-pipeline -c configs/example.yaml -s training.epochs=20
+
+seed: 1337
+
+paths:
+  root: .
+  raw_dir: data/raw
+  processed_dir: data/processed
+  models_dir: models
+  reports_dir: reports
+  runs_dir: runs
+
+data:
+  name: synthetic_motor_intent
+  n_trials: 480
+  n_channels: 16
+  fs: 256.0
+  trial_seconds: 2.0
+  classes: [rest, left_hand, right_hand, feet]
+  class_weights: [1.0, 1.0, 1.0, 1.0]
+  mu_band: [8.0, 13.0]
+  beta_band: [13.0, 30.0]
+  spike_rate_hz: 4.0
+  artifact_prob: 0.25
+  line_noise_hz: 60.0
+  noise_std: 0.5
+  split: [0.7, 0.15, 0.15]
+  storage_format: hdf5
+  seed: 1337
+
+preprocess:
+  bandpass: [1.0, 40.0]
+  bandpass_order: 4
+  notch_hz: 60.0
+  notch_q: 30.0
+  normalize: zscore
+  window_size: 128
+  window_stride: 64
+  drop_artifact_windows: false
+  artifact_zthresh: 6.0
+
+model:
+  kind: transformer
+  baseline_algo: random_forest
+  d_model: 96
+  dropout: 0.1
+  cnn_channels: [32, 64, 96]
+  cnn_kernel: 7
+  use_lstm: true
+  lstm_hidden: 96
+  patch_size: 16
+  patch_stride: 16
+  n_heads: 6
+  n_layers: 4
+  ffn_mult: 4
+  max_patches: 64
+  pos_encoding: sincos
+  reconstruction_head: true
+
+ssl:
+  objective: masked        # masked | contrastive | next_window
+  mask_ratio: 0.5
+  mask_span: 2
+  contrastive_temp: 0.2
+  epochs: 10
+
+training:
+  epochs: 15
+  batch_size: 64
+  lr: 0.0003
+  weight_decay: 0.0001
+  warmup_ratio: 0.05
+  scheduler: cosine
+  grad_clip: 1.0
+  early_stopping_patience: 6
+  amp: true
+  num_workers: 0
+  device: auto
+  label_smoothing: 0.05
+  log_every: 10
+  monitor: val_f1_macro
+  monitor_mode: max
+
+evaluation:
+  probe_max_iter: 1000
+  embedding_method: pca     # pca | umap (umap requires the [viz] extra)
+  umap_neighbors: 15
+  roc_auc: true
+  make_figures: true
+
+tracking:
+  backend: local            # local | mlflow | wandb
+  experiment: neuro-llm-research-lab
+  run_name: null
+  tags:
+    project: neuro-llm-research-lab

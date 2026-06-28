@@ -1,0 +1,107 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neuro-llm-research-lab"
+version = "0.1.0"
+description = "A research platform bridging neural signal processing and modern transformer / LLM-style representation learning."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "srgangaram" }]
+keywords = [
+    "machine-learning",
+    "brain-computer-interface",
+    "neural-signal-processing",
+    "transformers",
+    "self-supervised-learning",
+    "representation-learning",
+    "pytorch",
+    "time-series",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+    "matplotlib>=3.7",
+    "pyyaml>=6.0",
+    "typer>=0.9",
+    "tqdm>=4.65",
+    "rich>=13.0",
+    "pyarrow>=12.0",
+    "h5py>=3.8",
+    "torch>=2.0",
+]
+
+[project.optional-dependencies]
+viz = ["umap-learn>=0.5"]
+tracking = ["mlflow>=2.5"]
+wandb = ["wandb>=0.15"]
+wavelet = ["PyWavelets>=1.4"]
+dev = [
+    "pytest>=7.3",
+    "pytest-cov>=4.1",
+    "ruff>=0.1.0",
+    "black>=23.7",
+    "mypy>=1.5",
+    "pre-commit>=3.3",
+]
+
+[project.scripts]
+neuro-llm-lab = "neuro_llm_lab.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/srgangaram-swe/BigTech-LLM-Project"
+Repository = "https://github.com/srgangaram-swe/BigTech-LLM-Project"
+Documentation = "https://github.com/srgangaram-swe/BigTech-LLM-Project/tree/main/docs"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+neuro_llm_lab = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "C4", "SIM"]
+ignore = ["E501", "B008", "C401", "C408"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["neuro_llm_lab"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_unused_configs = true
+ignore_missing_imports = true
+disallow_untyped_defs = false
+no_implicit_optional = true
+files = ["src"]
+
+[tool.coverage.run]
+source = ["neuro_llm_lab"]
+branch = true
