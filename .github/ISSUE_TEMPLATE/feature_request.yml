@@ -1,0 +1,40 @@
+name: "✨ Feature request"
+description: Propose a new capability, model, or engineering improvement.
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+      description: What are you trying to do that the project can't do today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: API sketch, config keys, or module you'd add/change.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - data / synthetic generation
+        - signal processing
+        - models (baseline / CNN / transformer)
+        - self-supervised learning
+        - training infrastructure
+        - evaluation / metrics
+        - visualization / reporting
+        - experiment tracking / MLOps
+        - CLI / config
+        - docs
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

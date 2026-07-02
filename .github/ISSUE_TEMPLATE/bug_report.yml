@@ -1,0 +1,48 @@
+name: "🐛 Bug report"
+description: Report incorrect or unexpected behaviour in the pipeline, models, or CLI.
+title: "[bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for filing a bug! A minimal, reproducible example is the fastest path to a fix.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected instead.
+      placeholder: "Running `neuro-llm-lab train-cnn` raises ... but I expected ..."
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Exact command(s) and config used.
+      render: shell
+      placeholder: |
+        neuro-llm-lab run-full-pipeline --config configs/smoke.yaml --set training.epochs=1
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / traceback
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: "0.1.0 or git SHA"
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options: [cpu, cuda, mps]
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS / Python / torch
+      placeholder: "macOS 14 / Python 3.11 / torch 2.4 (run `neuro-llm-lab info`)"
