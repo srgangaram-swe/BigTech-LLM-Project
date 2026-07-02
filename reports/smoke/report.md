@@ -1,13 +1,13 @@
 # neuro-llm-research-lab — Experiment Report
 
-_Generated 2026-06-27 20:06:30_
+_Generated 2026-07-01 20:49:54_
 
-_Total pipeline runtime: 1.7s_
+_Total pipeline runtime: 2.0s_
 
 ## 1. Dataset
 
 - **name**: smoke
-- **fingerprint**: 540a9753ef1a
+- **fingerprint**: 00ae99476b5c
 - **n_trials**: 80
 - **n_channels**: 8
 - **n_samples**: 192
@@ -15,8 +15,8 @@ _Total pipeline runtime: 1.7s_
 - **classes**: ['rest', 'left_hand', 'right_hand']
 - **n_windows**: 240
 - **window_size**: 64
-- **artifact_trial_pct**: 18.8
-- **mean_snr_db**: -0.2
+- **artifact_trial_pct**: 11.2
+- **mean_snr_db**: -0.27
 
 ## 2. Preprocessing & Configuration
 
@@ -27,28 +27,28 @@ _Total pipeline runtime: 1.7s_
 
 ## 3. Models & Results
 
-| model | params | accuracy | f1_macro | f1_weighted | precision_macro | recall_macro | roc_auc_ovr |
-|---|---|---|---|---|---|---|---|
-| baseline (logreg) | — | 0.9167 | 0.9153 | 0.9180 | 0.9167 | 0.9333 | 1.0000 |
-| cnn | 11,715 | 0.3333 | 0.1667 | 0.1667 | 0.1111 | 0.3333 | 0.5505 |
-| transformer (pretrain+finetune) | 56,403 | 0.3056 | 0.2531 | 0.2293 | 0.2487 | 0.3241 | 0.5089 |
+| model | params | accuracy | f1_macro | roc_auc_ovr | window_accuracy |
+|---|---|---|---|---|---|
+| baseline (logreg) | — | 0.9167 | 0.9153 | 1.0000 | — |
+| cnn | 11,715 | 0.3333 | 0.1667 | 0.4398 | 0.3333 |
+| transformer (pretrain+finetune) | 56,691 | 0.3333 | 0.1667 | 0.3607 | 0.3056 |
 
 
 ## 4. Self-Supervised Pretraining
 
 - **objective**: masked
-- **final_ssl_loss**: 1.2046
+- **final_ssl_loss**: 1.1875
 
 ## 5. Representation Quality
 
 - **probe_accuracy**: 0.3889
-- **probe_f1_macro**: 0.3821
-- **silhouette**: -0.0279
-- **fisher_ratio**: 0.0755
-- **recon_mse**: 1.2247
-- **recon_mae**: 0.8530
-- **recon_nmse**: 1.1529
-- **recon_r2**: -0.1529
+- **probe_f1_macro**: 0.3872
+- **silhouette**: -0.0444
+- **fisher_ratio**: 0.0752
+- **recon_mse**: 1.2141
+- **recon_mae**: 0.8599
+- **recon_nmse**: 1.1753
+- **recon_r2**: -0.1753
 
 ## 6. Figures
 
@@ -122,3 +122,4 @@ _Total pipeline runtime: 1.7s_
 - Swap the synthetic loader for a public BCI dataset (BCI Competition IV, Temple EEG, or Neuralink-style intracortical data).
 - Scale pretraining (more data, larger context) and add distributed training (DDP/FSDP).
 - Online / streaming decoding with latency budgets; model compression (quantization, distillation) for on-device inference.
+

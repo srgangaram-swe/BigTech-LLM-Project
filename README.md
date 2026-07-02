@@ -1,56 +1,66 @@
 # neuro-llm-research-lab
 
-`neuro-llm-research-lab` is a production-style ML research engineering project that connects neural signal processing with modern transformer and LLM-style representation learning. It trains classical, convolutional, and transformer models on reproducible neural-style time-series for motor-intent classification, masked reconstruction, and embedding analysis.
+[![CI](https://github.com/srgangaram-swe/BigTech-LLM-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/srgangaram-swe/BigTech-LLM-Project/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](pyproject.toml)
+[![Lint: ruff](https://img.shields.io/badge/lint-ruff-d7ff64.svg)](pyproject.toml)
 
-The repository is intentionally laptop-friendly: the default smoke pipeline runs on CPU, produces metrics and figures, and writes a Markdown/HTML report without requiring cloud compute.
+`neuro-llm-research-lab` is a production-style ML research platform for
+BCI-style neural time-series and transformer/LLM-style representation learning.
+It generates reproducible synthetic motor-intent data, preprocesses neural
+signals, trains classical/CNN/transformer decoders, runs self-supervised
+pretraining objectives, evaluates embeddings, and emits publication-ready
+reports with real figures.
 
-## Why this project matters
+The default path is laptop-friendly and CPU/MPS-friendly. No private neural data
+or cloud compute is required.
 
-BCI teams need engineers who can move from raw multichannel signals to reproducible decoders, evaluation artifacts, and reliable training infrastructure. AI lab teams need engineers who can build clean PyTorch systems, pretrain sequence models, evaluate representations, and make experiments repeatable.
+## Contents
 
-This project demonstrates both:
+- [Results](#results)
+- [Quickstart](#quickstart)
+- [Why It Matters](#why-it-matters)
+- [Architecture](#architecture)
+- [Benchmark Sweeps](#benchmark-sweeps)
+- [Repository Map](#repository-map)
+- [Documentation](#documentation)
+- [Limitations](#limitations)
+- [Roadmap](#roadmap)
 
-- Neural data generation with spike-like events, oscillatory rhythms, line noise, artifacts, labels, metadata, and deterministic splits.
-- Signal processing utilities for filtering, spectra, band power, rolling features, normalization, artifact detection, segmentation, and optional wavelets.
-- Classical ML, CNN/CNN-LSTM, and transformer encoder models.
-- LLM-inspired self-supervised objectives: masked time-series modeling, contrastive learning, and next-window prediction.
-- Reproducible PyTorch training with YAML configs, seeds, checkpoints, early stopping, schedulers, AMP support, metrics, local tracking, figures, and reports.
+## Results
 
-## Architecture
+The tracked example report was generated from `configs/example.yaml` with
+`data.name=example`, seed `1337`, and Apple MPS acceleration. Headline metrics
+are trial-level: deep model window probabilities are pooled per trial before
+scoring, matching the classical baseline's one-prediction-per-trial evaluation.
 
-```mermaid
-flowchart LR
-    A[configs/*.yaml] --> B[CLI / pipeline]
-    B --> C[Synthetic neural data]
-    C --> D[Preprocess: notch, bandpass, normalize]
-    D --> E[Windowed torch datasets]
-    E --> F1[Classical baseline]
-    E --> F2[CNN / CNN-LSTM]
-    E --> F3[Time-series transformer]
-    F3 --> G[SSL pretraining]
-    G --> H[Fine-tuning]
-    F1 --> I[Evaluation]
-    F2 --> I
-    H --> I
-    I --> J[Figures + report]
-    I --> K[Local/MLflow/W&B tracking]
-```
+| model | params | trial accuracy | macro F1 | ROC-AUC OvR | window accuracy |
+|---|---:|---:|---:|---:|---:|
+| baseline (random forest) | - | 1.0000 | 1.0000 | 0.9995 | - |
+| CNN-LSTM | 336,900 | 0.8169 | 0.8005 | 0.9739 | 0.7183 |
+| transformer (masked pretrain + finetune) | 886,148 | 0.7465 | 0.7442 | 0.9359 | 0.6237 |
 
-## Repository layout
+Full report: [reports/example/report.md](reports/example/report.md)
 
-```text
-src/neuro_llm_lab/      Python package
-configs/                CPU-friendly YAML configs
-data/                   Generated raw/processed data (ignored)
-models/                 Generated checkpoints (ignored)
-reports/                Generated reports; smoke sample is tracked
-docs/                   Methodology and positioning docs
-scripts/                Convenience scripts
-tests/                  Unit and smoke tests
-.github/workflows/      CI for lint, tests, and smoke pipeline
-```
+![Average PSD by class](reports/example/figures/psd_by_class.png)
 
-## Setup
+![Transformer confusion matrix](reports/example/figures/confusion_transformer.png)
+
+![Transformer benchmark sweep](reports/example/benchmark_sweep/figures/transformer_accuracy.png)
+
+Single-seed transformer SSL sweep:
+
+| variant | trial accuracy | window accuracy | macro F1 | probe accuracy |
+|---|---:|---:|---:|---:|
+| supervised from scratch | 0.7606 | 0.6398 | 0.7439 | 0.6419 |
+| masked pretraining | 0.7465 | 0.6237 | 0.7442 | 0.6197 |
+| contrastive pretraining | 0.7746 | 0.6197 | 0.7718 | 0.6137 |
+| next-window pretraining | 0.8592 | 0.6539 | 0.8559 | 0.6338 |
+
+Sweep report: [reports/example/benchmark_sweep/benchmark_results.md](reports/example/benchmark_sweep/benchmark_results.md)
+
+## Quickstart
 
 ```bash
 git clone https://github.com/srgangaram-swe/BigTech-LLM-Project.git
@@ -61,18 +71,16 @@ pip install --upgrade pip wheel
 pip install -e ".[dev]"
 ```
 
-For a CPU-only PyTorch wheel:
-
-```bash
-pip install torch --index-url https://download.pytorch.org/whl/cpu
-```
-
-## Quickstart
-
-Run the full smoke pipeline:
+Run the tiny smoke pipeline:
 
 ```bash
 neuro-llm-lab run-full-pipeline --config configs/smoke.yaml
+```
+
+Run the full example pipeline:
+
+```bash
+neuro-llm-lab run-full-pipeline --config configs/example.yaml --set data.name=example
 ```
 
 Run individual stages:
@@ -84,89 +92,108 @@ neuro-llm-lab train-baseline --config configs/example.yaml
 neuro-llm-lab train-cnn --config configs/example.yaml
 neuro-llm-lab pretrain-transformer --config configs/example.yaml
 neuro-llm-lab finetune-transformer --config configs/example.yaml
-neuro-llm-lab evaluate-model --model transformer --config configs/example.yaml
 neuro-llm-lab generate-report --config configs/example.yaml
 ```
 
-Run through Make:
+Notebook walkthrough: [notebooks/quickstart.ipynb](notebooks/quickstart.ipynb)
 
-```bash
-make setup
-make test
-make pipeline CONFIG=configs/smoke.yaml
+## Why It Matters
+
+BCI teams need engineers who can move from raw multichannel signals to reliable
+decoders, reports, and reproducible experiments. AI lab teams need engineers who
+can build clean PyTorch systems, pretrain sequence models, evaluate
+representations, and make experiments repeatable.
+
+This repository demonstrates both:
+
+- Synthetic neural data with ERD motor-intent structure, artifacts, line noise,
+  subject/session metadata, and deterministic splits.
+- Signal processing utilities for notch/bandpass filtering, spectra, band power,
+  rolling features, normalization, artifact masks, and windowing.
+- Classical feature baselines, CNN/CNN-LSTM decoders, and a patchified
+  time-series transformer.
+- LLM-inspired SSL objectives: masked reconstruction, contrastive learning, and
+  next-window prediction.
+- YAML configs, seeds, checkpointing, schedulers, early stopping, local tracking,
+  figures, reports, CI, Docker, community docs, and benchmark automation.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[configs/*.yaml] --> B[Typer CLI / pipeline]
+    B --> C[Synthetic neural trials]
+    C --> D[Preprocess + window]
+    D --> E1[Trial features]
+    D --> E2[Window datasets]
+    E1 --> F1[Classical baseline]
+    E2 --> F2[CNN / CNN-LSTM]
+    E2 --> F3[Transformer encoder]
+    F3 --> G[SSL pretraining]
+    G --> H[Fine-tuning]
+    F1 --> I[Trial-level evaluation]
+    F2 --> I
+    H --> I
+    I --> J[Figures + Markdown/HTML report]
+    I --> K[Local tracking]
 ```
 
-## Example outputs
+## Benchmark Sweeps
 
-A tracked smoke report is included at [reports/smoke/report.md](reports/smoke/report.md). A normal run produces:
+```bash
+python scripts/run_benchmarks.py \
+  --config configs/example.yaml \
+  --output reports/example/benchmark_sweep \
+  --name-prefix example_benchmark
+```
 
-- `data/raw/<dataset>/manifest.json`, `metadata.parquet`, and signal arrays.
-- `data/processed/<dataset>/windows.npz` and normalization metadata.
-- `models/<dataset>/baseline.pkl`, CNN checkpoints, transformer pretraining and fine-tuning checkpoints.
-- `reports/<dataset>/report.md`, `report.html`, `summary.json`, and figures.
-- `runs/<experiment>/<timestamp>/` local tracking metadata, metrics, params, summaries, and artifacts.
+The sweep writes `summary.json`, `summary.csv`, a Markdown report, and a figure.
+It compares supervised training from scratch against masked, contrastive, and
+next-window pretraining. See [docs/benchmark_sweeps.md](docs/benchmark_sweeps.md).
 
-## Methodology
+## Repository Map
 
-The synthetic generator creates trial-level neural-style recordings with class-dependent mu/beta event-related desynchronization, pink background activity, Poisson spike-like events, mains noise, artifact masks, and trial metadata. Preprocessing uses zero-phase filtering, train-split-only normalization, and sliding windows.
+```text
+src/neuro_llm_lab/      Python package
+configs/                CPU/MPS-friendly YAML configs
+docs/                   Architecture, cards, benchmark, and positioning docs
+notebooks/              Quickstart notebook
+scripts/                Smoke, benchmark, and GitHub issue scripts
+tests/                  Unit and smoke tests
+reports/example/        Tracked example benchmark report and figures
+reports/smoke/          Tracked tiny smoke report
+.github/                CI, issue templates, PR template, Dependabot
+```
 
-The baseline model trains scikit-learn classifiers on handcrafted spectral/time-domain features. The CNN/CNN-LSTM baseline learns temporal filters directly. The transformer patchifies each multichannel window into tokens, prepends a CLS token, applies positional encodings and multi-head attention, and supports classification, reconstruction, projection, and embedding extraction.
-
-## Results
-
-The smoke configuration is intentionally tiny, so results prove the pipeline rather than benchmark model quality. On the included smoke run, the classical baseline is strong because the synthetic ERD signal is intentionally interpretable through band-power features. The transformer still exercises the full pretrain -> fine-tune -> representation analysis flow.
-
-For more meaningful comparisons, increase `data.n_trials`, `training.epochs`, and `ssl.epochs` in `configs/example.yaml`.
-
-## Reproducibility and MLOps
-
-- All major behavior is configured through YAML.
-- Seeds are centralized in `neuro_llm_lab.seed`.
-- Dataset fingerprints are derived from generation configs.
-- Hardware/runtime/config/metrics/artifacts are tracked locally by default.
-- CI runs linting, tests, and a full smoke pipeline.
-- Generated data/checkpoints are ignored by Git to keep the repo lightweight.
+Generated data, checkpoints, and run logs are ignored by Git. Recreate them with
+the CLI when needed.
 
 ## Documentation
 
 - [Architecture](docs/architecture.md)
 - [Data generation](docs/data_generation.md)
+- [Dataset card](docs/dataset_card.md)
+- [Model card](docs/model_card.md)
 - [Signal processing](docs/signal_processing.md)
 - [Modeling](docs/modeling.md)
 - [Transformer pretraining](docs/transformer_pretraining.md)
 - [Evaluation](docs/evaluation.md)
+- [Benchmark sweeps](docs/benchmark_sweeps.md)
 - [Resume positioning](docs/resume_positioning.md)
 - [Neuralink/BCI positioning](docs/neuralink_positioning.md)
 - [LLM engineering positioning](docs/llm_engineering_positioning.md)
 
 ## Limitations
 
-- The default dataset is synthetic; it is meant to demonstrate engineering judgment, not claim real-world BCI performance.
-- No cross-subject transfer benchmark is included yet.
-- The transformer is laptop-scale and intentionally small.
-- Online decoding, distributed training, and deployment are future extensions.
+- The default dataset is synthetic. The repo validates engineering systems, not
+  real-world clinical or assistive-device performance.
+- The baseline is intentionally strong because ERD band-power structure is
+  interpretable through handcrafted features.
+- Cross-subject holdout, calibration, confidence intervals, public BCI adapters,
+  and streaming latency benchmarks are planned work.
 
-## Resume bullets
+## Roadmap
 
-- Built a reproducible neural time-series research platform with synthetic BCI-style data generation, signal preprocessing, PyTorch training, experiment tracking, evaluation, visualization, and report generation.
-- Implemented classical feature baselines, CNN/CNN-LSTM models, and a transformer encoder supporting supervised decoding, masked reconstruction pretraining, contrastive learning, and embedding extraction.
-- Designed CPU-friendly MLOps infrastructure with YAML configs, deterministic seeds, checkpointing, early stopping, metrics, CI, pre-commit hooks, Docker, and automated smoke reports.
-
-## LinkedIn summary
-
-I built `neuro-llm-research-lab`, a research engineering project that bridges BCI-style neural signal decoding and LLM-style sequence modeling. It includes reproducible synthetic neural data, signal processing, classical and deep learning baselines, transformer pretraining, evaluation, visualization, experiment tracking, CI, Docker, and automated reports. The goal was to demonstrate end-to-end ML engineering across raw signals, representation learning, model training, and research-grade reproducibility.
-
-## Interview positioning
-
-For BCI/Neuralink-style roles, emphasize the end-to-end neural signal pipeline: artifact-aware data generation, filtering, normalization without leakage, windowed decoding, spectral features, motor-intent labels, evaluation, and the path toward online/streaming decoders.
-
-For OpenAI/Anthropic/Google-style ML engineering roles, emphasize the transformer training stack: tokenization via patches, masked modeling, contrastive objectives, fine-tuning, linear probes, reproducibility, experiment tracking, and clean systems design.
-
-## Future work
-
-- Integrate public BCI datasets such as BCI Competition IV or Temple EEG.
-- Add online decoding with latency metrics and streaming inference.
-- Add distributed training with DDP/FSDP, mixed precision policies, and larger synthetic corpora.
-- Add multimodal experiments combining neural signals with text, behavior, or task metadata.
-- Add reinforcement learning or adaptive decoders for closed-loop BCI simulations.
-- Add model compression, quantization, distillation, ONNX export, and cloud deployment.
+See [ROADMAP.md](ROADMAP.md) for the live technical roadmap and
+`scripts/create_github_issues.sh` for bootstrapping the issue backlog with
+GitHub CLI.

@@ -45,6 +45,8 @@ reports/*
 !reports/smoke/summary.json
 !reports/smoke/figures/
 !reports/smoke/figures/*.png
+!reports/example/
+!reports/example/**
 runs/
 mlruns/
 wandb/

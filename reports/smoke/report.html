@@ -1,10 +1,10 @@
 <!doctype html><html><head><meta charset='utf-8'><title>neuro-llm-research-lab — Experiment Report</title><style>body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:860px;margin:40px auto;padding:0 16px;line-height:1.55;color:#1b1f24}table{border-collapse:collapse;margin:12px 0}td,th{border:1px solid #d0d7de;padding:6px 10px}th{background:#f6f8fa}code{background:#f6f8fa;padding:2px 4px;border-radius:4px}h1,h2{border-bottom:1px solid #eaecef;padding-bottom:.3em}</style></head><body><h1>neuro-llm-research-lab — Experiment Report</h1>
-<p>_Generated 2026-06-27 20:06:30_</p>
-<p>_Total pipeline runtime: 1.7s_</p>
+<p>_Generated 2026-07-01 20:49:54_</p>
+<p>_Total pipeline runtime: 2.0s_</p>
 <h2>1. Dataset</h2>
 <ul>
 <li><strong>name</strong>: smoke</li>
-<li><strong>fingerprint</strong>: 540a9753ef1a</li>
+<li><strong>fingerprint</strong>: 00ae99476b5c</li>
 <li><strong>n_trials</strong>: 80</li>
 <li><strong>n_channels</strong>: 8</li>
 <li><strong>n_samples</strong>: 192</li>
@@ -12,8 +12,8 @@
 <li><strong>classes</strong>: ['rest', 'left_hand', 'right_hand']</li>
 <li><strong>n_windows</strong>: 240</li>
 <li><strong>window_size</strong>: 64</li>
-<li><strong>artifact_trial_pct</strong>: 18.8</li>
-<li><strong>mean_snr_db</strong>: -0.2</li>
+<li><strong>artifact_trial_pct</strong>: 11.2</li>
+<li><strong>mean_snr_db</strong>: -0.27</li>
 </ul>
 <h2>2. Preprocessing & Configuration</h2>
 <ul>
@@ -24,26 +24,26 @@
 </ul>
 <h2>3. Models & Results</h2>
 <table>
-<tr><th>model</th><th>params</th><th>accuracy</th><th>f1_macro</th><th>f1_weighted</th><th>precision_macro</th><th>recall_macro</th><th>roc_auc_ovr</th></tr>
-<tr><td>baseline (logreg)</td><td>—</td><td>0.9167</td><td>0.9153</td><td>0.9180</td><td>0.9167</td><td>0.9333</td><td>1.0000</td></tr>
-<tr><td>cnn</td><td>11,715</td><td>0.3333</td><td>0.1667</td><td>0.1667</td><td>0.1111</td><td>0.3333</td><td>0.5505</td></tr>
-<tr><td>transformer (pretrain+finetune)</td><td>56,403</td><td>0.3056</td><td>0.2531</td><td>0.2293</td><td>0.2487</td><td>0.3241</td><td>0.5089</td></tr>
+<tr><th>model</th><th>params</th><th>accuracy</th><th>f1_macro</th><th>roc_auc_ovr</th><th>window_accuracy</th></tr>
+<tr><td>baseline (logreg)</td><td>—</td><td>0.9167</td><td>0.9153</td><td>1.0000</td><td>—</td></tr>
+<tr><td>cnn</td><td>11,715</td><td>0.3333</td><td>0.1667</td><td>0.4398</td><td>0.3333</td></tr>
+<tr><td>transformer (pretrain+finetune)</td><td>56,691</td><td>0.3333</td><td>0.1667</td><td>0.3607</td><td>0.3056</td></tr>
 </table>
 <h2>4. Self-Supervised Pretraining</h2>
 <ul>
 <li><strong>objective</strong>: masked</li>
-<li><strong>final_ssl_loss</strong>: 1.2046</li>
+<li><strong>final_ssl_loss</strong>: 1.1875</li>
 </ul>
 <h2>5. Representation Quality</h2>
 <ul>
 <li><strong>probe_accuracy</strong>: 0.3889</li>
-<li><strong>probe_f1_macro</strong>: 0.3821</li>
-<li><strong>silhouette</strong>: -0.0279</li>
-<li><strong>fisher_ratio</strong>: 0.0755</li>
-<li><strong>recon_mse</strong>: 1.2247</li>
-<li><strong>recon_mae</strong>: 0.8530</li>
-<li><strong>recon_nmse</strong>: 1.1529</li>
-<li><strong>recon_r2</strong>: -0.1529</li>
+<li><strong>probe_f1_macro</strong>: 0.3872</li>
+<li><strong>silhouette</strong>: -0.0444</li>
+<li><strong>fisher_ratio</strong>: 0.0752</li>
+<li><strong>recon_mse</strong>: 1.2141</li>
+<li><strong>recon_mae</strong>: 0.8599</li>
+<li><strong>recon_nmse</strong>: 1.1753</li>
+<li><strong>recon_r2</strong>: -0.1753</li>
 </ul>
 <h2>6. Figures</h2>
 <p><strong>Example synthetic neural trials</strong></p>
