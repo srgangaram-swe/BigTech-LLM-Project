@@ -26,7 +26,10 @@ data:
   spike_rate_hz: 4.0
   artifact_prob: 0.25
   line_noise_hz: 60.0
-  noise_std: 0.5
+  noise_std: 0.6
+  n_subjects: 4
+  pattern_jitter: 0.2      # trial-to-trial non-stationarity of the ERD pattern
+  subject_gain_std: 0.2    # per-subject spatial heterogeneity (harder, realistic)
   split: [0.7, 0.15, 0.15]
   storage_format: hdf5
   seed: 1337
@@ -45,7 +48,7 @@ preprocess:
 model:
   kind: transformer
   baseline_algo: random_forest
-  d_model: 96
+  d_model: 128
   dropout: 0.1
   cnn_channels: [32, 64, 96]
   cnn_kernel: 7
@@ -53,29 +56,30 @@ model:
   lstm_hidden: 96
   patch_size: 16
   patch_stride: 16
-  n_heads: 6
+  n_heads: 8
   n_layers: 4
   ffn_mult: 4
   max_patches: 64
   pos_encoding: sincos
   reconstruction_head: true
+  conv_stem: true
 
 ssl:
   objective: masked        # masked | contrastive | next_window
   mask_ratio: 0.5
   mask_span: 2
   contrastive_temp: 0.2
-  epochs: 10
+  epochs: 20
 
 training:
-  epochs: 15
+  epochs: 30
   batch_size: 64
-  lr: 0.0003
+  lr: 0.0005
   weight_decay: 0.0001
   warmup_ratio: 0.05
   scheduler: cosine
   grad_clip: 1.0
-  early_stopping_patience: 6
+  early_stopping_patience: 10
   amp: true
   num_workers: 0
   device: auto

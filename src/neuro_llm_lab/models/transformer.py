@@ -24,6 +24,7 @@ from torch import nn
 
 from neuro_llm_lab.models.heads import (
     ClassificationHead,
+    ConvTokenizer,
     PatchEmbed,
     ProjectionHead,
     ReconstructionHead,
@@ -47,12 +48,14 @@ class TimeSeriesTransformer(nn.Module):
         pos_encoding: str = "sincos",
         max_patches: int = 64,
         reconstruction_head: bool = True,
+        conv_stem: bool = True,
         proj_dim: int = 64,
     ):
         super().__init__()
         self.n_channels = n_channels
         self.window_size = window_size
         self.d_model = d_model
+        self.conv_stem = ConvTokenizer(n_channels, kernel=7, dropout=dropout) if conv_stem else None
         self.patch_embed = PatchEmbed(n_channels, patch_size, patch_stride, d_model)
         self.n_patches = self.patch_embed.num_patches(window_size)
         if self.n_patches > max_patches:
@@ -102,7 +105,12 @@ class TimeSeriesTransformer(nn.Module):
         Returns ``(cls_embedding, patch_tokens, raw_patches)``.
         ``patch_mask`` (B, N) bool marks patches to replace with the mask token.
         """
-        tokens, raw_patches = self.patch_embed(x)  # (B, N, d), (B, N, patch_dim)
+        if self.conv_stem is not None:
+            token_source = self.conv_stem(x)
+            tokens, _ = self.patch_embed(token_source)
+            raw_patches = self.patch_embed.unfold(x)
+        else:
+            tokens, raw_patches = self.patch_embed(x)  # (B, N, d), (B, N, patch_dim)
         b, n, _ = tokens.shape
         if patch_mask is not None:
             mask_tokens = self.mask_token.expand(b, n, -1)

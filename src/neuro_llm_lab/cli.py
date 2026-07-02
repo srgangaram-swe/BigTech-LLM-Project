@@ -183,7 +183,7 @@ def evaluate_model(
     from neuro_llm_lab.env import resolve_device
     from neuro_llm_lab.models.baseline import ClassicalBaseline
     from neuro_llm_lab.models.factory import build_deep_model
-    from neuro_llm_lab.pipeline import _ensure_processed, make_paths
+    from neuro_llm_lab.pipeline import _deep_test_metrics, _ensure_processed, make_paths
     from neuro_llm_lab.signalproc.features import extract_trial_features
     from neuro_llm_lab.training.trainer import SupervisedTrainer
 
@@ -217,7 +217,7 @@ def evaluate_model(
         net.load_state_dict(blob["model_state"])
         trainer = SupervisedTrainer(net, cfg.training, device, n_classes)
         loaders = make_dataloaders(windowed, cfg.training.batch_size)
-        metrics = trainer.evaluate(loaders["test"], prefix="test_")
+        metrics, _, _ = _deep_test_metrics(trainer, loaders, windowed, n_classes)
 
     (paths.models / f"{model}_eval.json").write_text(json.dumps(metrics, indent=2))
     _print_metrics(f"{model} test metrics", metrics)
@@ -231,7 +231,7 @@ def generate_report_cmd(
 ) -> None:
     """Assemble a report from previously saved metrics (no retraining)."""
     from neuro_llm_lab.data.io import dataset_fingerprint
-    from neuro_llm_lab.pipeline import make_paths
+    from neuro_llm_lab.pipeline import _headline_metrics, make_paths
     from neuro_llm_lab.reports.generator import ReportContext, generate_report
 
     cfg = _load(config, set_)
@@ -246,7 +246,7 @@ def generate_report_cmd(
     ]:
         fp = paths.models / fname
         if fp.exists():
-            ctx.add_result(label, json.loads(fp.read_text()))
+            ctx.add_result(label, _headline_metrics(json.loads(fp.read_text())))
     # Reuse existing figures if present.
     fig_dir = paths.reports / "figures"
     if fig_dir.exists():

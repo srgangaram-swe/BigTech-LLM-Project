@@ -63,12 +63,43 @@ class PatchEmbed(nn.Module):
     def num_patches(self, n_samples: int) -> int:
         return (n_samples - self.patch_size) // self.patch_stride + 1
 
-    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        """``x``: (B, C, T) -> (tokens (B, N, d_model), raw_patches (B, N, C*P))."""
+    def unfold(self, x: torch.Tensor) -> torch.Tensor:
+        """``x``: (B, C, T) -> flattened patches ``(B, N, C*patch_size)``."""
         patches = x.unfold(dimension=2, size=self.patch_size, step=self.patch_stride)
         b, c, n, p = patches.shape
-        flat = patches.permute(0, 2, 1, 3).reshape(b, n, c * p)
+        return patches.permute(0, 2, 1, 3).reshape(b, n, c * p)
+
+    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """``x``: (B, C, T) -> (tokens (B, N, d_model), raw_patches (B, N, C*P))."""
+        flat = self.unfold(x)
         return self.proj(flat), flat
+
+
+class ConvTokenizer(nn.Module):
+    """Depthwise-separable temporal conv front-end applied before patchifying.
+
+    A small convolutional stem gives the transformer a strong local inductive
+    bias for signals (as in wav2vec / Conformer front-ends), letting attention
+    focus on longer-range structure. It preserves ``(B, C, T)`` shape so the raw
+    reconstruction target is unchanged.
+    """
+
+    def __init__(self, n_channels: int, kernel: int = 7, dropout: float = 0.0):
+        super().__init__()
+        pad = kernel // 2
+        self.net = nn.Sequential(
+            nn.Conv1d(n_channels, n_channels, kernel, padding=pad, groups=n_channels),
+            nn.Conv1d(n_channels, n_channels, 1),
+            nn.GELU(),
+            nn.BatchNorm1d(n_channels),
+            nn.Conv1d(n_channels, n_channels, kernel, padding=pad, groups=n_channels),
+            nn.Conv1d(n_channels, n_channels, 1),
+            nn.GELU(),
+            nn.Dropout(dropout),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return x + self.net(x)  # residual: stem refines, never destroys, the signal
 
 
 class ClassificationHead(nn.Module):

@@ -238,22 +238,54 @@ def stage_train_deep(
         run.log_params({"model": kind, "n_params": n_params, **_model_param_dict(model_cfg)})
     state = trainer.fit(loaders)
 
-    test_metrics = trainer.evaluate(loaders["test"], prefix="test_") if "test" in loaders else {}
+    test_metrics, _, trial_preds = _deep_test_metrics(trainer, loaders, windowed, n_classes)
     if run is not None:
         run.log_metrics(test_metrics)
         run.set_summary({"n_params": n_params})
     (ckpt_dir / "history.json").write_text(json.dumps(state.history, indent=2))
     (ckpt_dir / "test_metrics.json").write_text(json.dumps(test_metrics, indent=2))
-    logger.info("%s test accuracy=%.4f", kind, test_metrics.get("test_accuracy", float("nan")))
+    logger.info(
+        "%s test accuracy: window=%.4f trial=%.4f",
+        kind,
+        test_metrics.get("test_accuracy", float("nan")),
+        test_metrics.get("test_trial_accuracy", float("nan")),
+    )
     return {
         "model": model,
         "trainer": trainer,
         "loaders": loaders,
         "history": state.history,
         "metrics": test_metrics,
+        "trial_preds": trial_preds,
         "n_params": n_params,
         "ckpt_dir": ckpt_dir,
     }
+
+
+def _deep_test_metrics(
+    trainer: SupervisedTrainer,
+    loaders: dict[str, Any],
+    windowed: WindowedDataset,
+    n_classes: int,
+) -> tuple[dict[str, float], dict[str, np.ndarray], tuple[np.ndarray, np.ndarray]]:
+    """Window-level + trial-level test metrics from a single forward pass.
+
+    The test loader is not shuffled, so predictions align row-for-row with the
+    test split's ``trial_id`` array, letting us pool windows into trials.
+    """
+    from neuro_llm_lab.evaluation.metrics import trial_level_metrics
+
+    if "test" not in loaders:
+        return {}, {}, (np.array([]), np.array([]))
+    preds = trainer.predict(loaders["test"])
+    win_metrics = classification_metrics(
+        preds["y_true"], preds["y_pred"], preds["proba"], n_classes, prefix="test_"
+    )
+    test_split = windowed.split("test")
+    trial_metrics, y_true_t, y_pred_t = trial_level_metrics(
+        preds["proba"], test_split.trial_id, preds["y_true"], n_classes, prefix="test_trial_"
+    )
+    return {**win_metrics, **trial_metrics}, preds, (y_true_t, y_pred_t)
 
 
 def stage_pretrain_transformer(
@@ -318,14 +350,15 @@ def stage_finetune_transformer(
     if run is not None:
         run.log_params({"model": "transformer_finetune", "n_params": count_parameters(model)})
     state = trainer.fit(loaders)
-    test_metrics = trainer.evaluate(loaders["test"], prefix="test_") if "test" in loaders else {}
+    test_metrics, _, trial_preds = _deep_test_metrics(trainer, loaders, windowed, n_classes)
     if run is not None:
         run.log_metrics(test_metrics)
     (ckpt_dir / "history.json").write_text(json.dumps(state.history, indent=2))
     (ckpt_dir / "test_metrics.json").write_text(json.dumps(test_metrics, indent=2))
     logger.info(
-        "Transformer (finetuned) test accuracy=%.4f",
+        "Transformer (finetuned) test accuracy: window=%.4f trial=%.4f",
         test_metrics.get("test_accuracy", float("nan")),
+        test_metrics.get("test_trial_accuracy", float("nan")),
     )
     return {
         "model": model,
@@ -333,6 +366,7 @@ def stage_finetune_transformer(
         "loaders": loaders,
         "history": state.history,
         "metrics": test_metrics,
+        "trial_preds": trial_preds,
         "n_params": count_parameters(model),
         "ckpt_dir": ckpt_dir,
     }
@@ -345,6 +379,7 @@ def _model_param_dict(mc) -> dict[str, Any]:
             "n_heads": mc.n_heads,
             "n_layers": mc.n_layers,
             "patch_size": mc.patch_size,
+            "conv_stem": mc.conv_stem,
         }
     if mc.kind == "cnn":
         return {"cnn_channels": mc.cnn_channels, "use_lstm": mc.use_lstm}
@@ -536,17 +571,16 @@ def run_full_pipeline(
             "mean_snr_db": round(float(raw.metadata.snr_db.mean()), 2),
         }
 
-        # 1) classical baseline
+        # 1) classical baseline (already trial-level: one feature vector per trial)
         bl = stage_train_baseline(cfg, paths, run=run)
-        ctx.add_result(f"baseline ({cfg.model.baseline_algo})", bl["metrics"])
+        ctx.add_result(f"baseline ({cfg.model.baseline_algo})", _headline_metrics(bl["metrics"]))
         confusions["baseline"] = confusion(bl["y_true"], bl["y_pred"], n_classes)
 
-        # 2) CNN baseline
+        # 2) CNN baseline (deep models are scored at the trial level via pooling)
         cnn = stage_train_deep(cfg, "cnn", paths, run=run, windowed=windowed)
-        ctx.add_result("cnn", cnn["metrics"], params=cnn["n_params"])
+        ctx.add_result("cnn", _headline_metrics(cnn["metrics"]), params=cnn["n_params"])
         histories["cnn"] = cnn["history"]
-        cnn_pred = cnn["trainer"].predict(cnn["loaders"]["test"])
-        confusions["cnn"] = confusion(cnn_pred["y_true"], cnn_pred["y_pred"], n_classes)
+        confusions["cnn"] = confusion(cnn["trial_preds"][0], cnn["trial_preds"][1], n_classes)
 
         # 3) transformer (optional SSL pretrain) + finetune
         if do_pretrain:
@@ -559,10 +593,9 @@ def run_full_pipeline(
         else:
             tf = stage_train_deep(cfg, "transformer", paths, run=run, windowed=windowed)
             label = "transformer (supervised)"
-        ctx.add_result(label, tf["metrics"], params=tf["n_params"])
+        ctx.add_result(label, _headline_metrics(tf["metrics"]), params=tf["n_params"])
         histories["transformer"] = tf["history"]
-        tf_pred = tf["trainer"].predict(tf["loaders"]["test"])
-        confusions["transformer"] = confusion(tf_pred["y_true"], tf_pred["y_pred"], n_classes)
+        confusions["transformer"] = confusion(tf["trial_preds"][0], tf["trial_preds"][1], n_classes)
 
         # 4) representation analysis + figures
         representation_analysis(cfg, tf, ctx)
@@ -590,7 +623,34 @@ def run_full_pipeline(
 def _best_accuracy(ctx: ReportContext) -> float:
     best = 0.0
     for r in ctx.results:
-        for k, v in r["metrics"].items():
-            if k.endswith("accuracy"):
-                best = max(best, float(v))
+        acc = r["metrics"].get("accuracy")
+        if acc is not None:
+            best = max(best, float(acc))
     return best
+
+
+def _headline_metrics(metrics: dict[str, float]) -> dict[str, float]:
+    """Promote trial-level metrics to the headline for an apples-to-apples table.
+
+    The classical baseline is trial-level by construction; deep models are pooled
+    to the trial level. We surface a single ``accuracy`` / ``f1_macro`` column
+    (trial-level for every model) and keep the raw window-level number alongside
+    for transparency.
+    """
+    out: dict[str, float] = {}
+    if "test_trial_accuracy" in metrics:  # deep model with pooled trials
+        out["accuracy"] = metrics["test_trial_accuracy"]
+        if "test_trial_f1_macro" in metrics:
+            out["f1_macro"] = metrics["test_trial_f1_macro"]
+        if "test_trial_roc_auc_ovr" in metrics:
+            out["roc_auc_ovr"] = metrics["test_trial_roc_auc_ovr"]
+        if "test_accuracy" in metrics:
+            out["window_accuracy"] = metrics["test_accuracy"]
+    else:  # classical baseline (trial-level)
+        if "test_accuracy" in metrics:
+            out["accuracy"] = metrics["test_accuracy"]
+        if "test_f1_macro" in metrics:
+            out["f1_macro"] = metrics["test_f1_macro"]
+        if "test_roc_auc_ovr" in metrics:
+            out["roc_auc_ovr"] = metrics["test_roc_auc_ovr"]
+    return out

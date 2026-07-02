@@ -279,6 +279,16 @@ def generate_dataset(cfg: DataConfig) -> RawDataset:
     probs = weights / weights.sum()
     y = rng.choice(len(classes), size=cfg.n_trials, p=probs)
 
+    # Assign a subject per trial and precompute per-subject channel-gain offsets
+    # (a fixed spatial "fingerprint" per subject) to inject cross-subject
+    # heterogeneity, the way real montages/anatomy differ across people.
+    n_subjects = max(1, cfg.n_subjects)
+    subjects = rng.integers(0, n_subjects, size=cfg.n_trials)
+    subj_rng = new_rng(cfg.seed + 3)
+    subject_gains = np.clip(
+        1.0 + cfg.subject_gain_std * subj_rng.standard_normal((n_subjects, n_ch)), 0.2, 2.5
+    )
+
     X = np.zeros((cfg.n_trials, n_ch, n_s), dtype=np.float32)
     artifact_mask = np.zeros((cfg.n_trials, n_s), dtype=bool)
     snrs = np.zeros(cfg.n_trials, dtype=np.float32)
@@ -286,8 +296,14 @@ def generate_dataset(cfg: DataConfig) -> RawDataset:
 
     for i in range(cfg.n_trials):
         ci = int(y[i])
-        mu = _band_oscillation(cfg.mu_band, gains[ci]["mu"], n_s, fs, rng)
-        beta = 0.6 * _band_oscillation(cfg.beta_band, gains[ci]["beta"], n_s, fs, rng)
+        subj_gain = subject_gains[subjects[i]]
+        # Per-trial multiplicative jitter on the class ERD template (non-stationarity).
+        jitter_mu = 1.0 + cfg.pattern_jitter * rng.standard_normal(n_ch)
+        jitter_beta = 1.0 + cfg.pattern_jitter * rng.standard_normal(n_ch)
+        mu_gain = np.clip(gains[ci]["mu"] * subj_gain * jitter_mu, 0.05, 3.0)
+        beta_gain = np.clip(gains[ci]["beta"] * subj_gain * jitter_beta, 0.05, 3.0)
+        mu = _band_oscillation(cfg.mu_band, mu_gain, n_s, fs, rng)
+        beta = 0.6 * _band_oscillation(cfg.beta_band, beta_gain, n_s, fs, rng)
         rhythm = mu + beta
         background = cfg.noise_std * _pink_noise(n_ch, n_s, rng)
         spikes = 0.3 * _spike_train(n_ch, n_s, fs, cfg.spike_rate_hz, rng)
@@ -318,7 +334,7 @@ def generate_dataset(cfg: DataConfig) -> RawDataset:
             "label": y,
             "label_name": [classes[int(c)] for c in y],
             "split": splits,
-            "subject": (rng.integers(0, 4, size=cfg.n_trials)).astype(int),
+            "subject": subjects.astype(int),
             "session": (rng.integers(0, 2, size=cfg.n_trials)).astype(int),
             "has_artifact": has_artifact,
             "snr_db": snrs,
