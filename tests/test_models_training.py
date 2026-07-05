@@ -92,6 +92,31 @@ def test_factory_and_ssl_helpers():
     assert nt_xent_loss(z1, z2).item() > 0
 
 
+def test_gated_transformer_encoder_forward_shapes():
+    model = TimeSeriesTransformer(
+        n_channels=4,
+        window_size=64,
+        n_classes=3,
+        d_model=24,
+        n_heads=4,
+        n_layers=2,
+        ffn_mult=3,
+        patch_size=16,
+        patch_stride=16,
+        max_patches=8,
+        encoder_type="gated",
+        stochastic_depth=0.05,
+    )
+    x = torch.randn(2, 4, 64)
+    mask = torch.zeros(2, model.n_patches, dtype=torch.bool)
+    mask[:, 1::2] = True
+    recon, target = model.masked_reconstruct(x, mask)
+
+    assert model(x).shape == (2, 3)
+    assert model.embed(x).shape == (2, 24)
+    assert recon.shape == target.shape == (2, 4, 64)
+
+
 def test_supervised_trainer_runs_one_epoch(tmp_path, fast_training_config):
     windowed = _toy_windowed()
     loaders = make_dataloaders(windowed, batch_size=fast_training_config.batch_size)

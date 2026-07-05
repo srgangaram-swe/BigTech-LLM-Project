@@ -25,9 +25,11 @@ from torch import nn
 from neuro_llm_lab.models.heads import (
     ClassificationHead,
     ConvTokenizer,
+    GatedTransformerBlock,
     PatchEmbed,
     ProjectionHead,
     ReconstructionHead,
+    RMSNorm,
     build_positional_encoding,
 )
 
@@ -49,12 +51,15 @@ class TimeSeriesTransformer(nn.Module):
         max_patches: int = 64,
         reconstruction_head: bool = True,
         conv_stem: bool = True,
+        encoder_type: str = "torch",
+        stochastic_depth: float = 0.0,
         proj_dim: int = 64,
     ):
         super().__init__()
         self.n_channels = n_channels
         self.window_size = window_size
         self.d_model = d_model
+        self.encoder_type = encoder_type
         self.conv_stem = ConvTokenizer(n_channels, kernel=7, dropout=dropout) if conv_stem else None
         self.patch_embed = PatchEmbed(n_channels, patch_size, patch_stride, d_model)
         self.n_patches = self.patch_embed.num_patches(window_size)
@@ -72,21 +77,39 @@ class TimeSeriesTransformer(nn.Module):
         self.pos_enc = build_positional_encoding(pos_encoding, d_model, max_patches + 1)
         self.input_dropout = nn.Dropout(dropout)
 
-        encoder_layer = nn.TransformerEncoderLayer(
-            d_model=d_model,
-            nhead=n_heads,
-            dim_feedforward=d_model * ffn_mult,
-            dropout=dropout,
-            activation="gelu",
-            batch_first=True,
-            norm_first=True,
-        )
-        # norm_first encoders don't benefit from nested-tensor fast path; disable
-        # it to avoid a noisy UserWarning and keep behaviour deterministic.
-        self.encoder = nn.TransformerEncoder(
-            encoder_layer, num_layers=n_layers, enable_nested_tensor=False
-        )
-        self.norm = nn.LayerNorm(d_model)
+        if encoder_type == "torch":
+            encoder_layer = nn.TransformerEncoderLayer(
+                d_model=d_model,
+                nhead=n_heads,
+                dim_feedforward=d_model * ffn_mult,
+                dropout=dropout,
+                activation="gelu",
+                batch_first=True,
+                norm_first=True,
+            )
+            # norm_first encoders don't benefit from nested-tensor fast path; disable
+            # it to avoid a noisy UserWarning and keep behaviour deterministic.
+            self.encoder = nn.TransformerEncoder(
+                encoder_layer, num_layers=n_layers, enable_nested_tensor=False
+            )
+            self.norm = nn.LayerNorm(d_model)
+        elif encoder_type == "gated":
+            depths = torch.linspace(0, stochastic_depth, steps=max(1, n_layers)).tolist()
+            self.encoder = nn.ModuleList(
+                [
+                    GatedTransformerBlock(
+                        d_model=d_model,
+                        n_heads=n_heads,
+                        ffn_mult=ffn_mult,
+                        dropout=dropout,
+                        stochastic_depth=float(depths[i]),
+                    )
+                    for i in range(n_layers)
+                ]
+            )
+            self.norm = RMSNorm(d_model)
+        else:
+            raise ValueError(f"Unknown encoder_type: {encoder_type}")
 
         self.classifier = ClassificationHead(d_model, n_classes, dropout)
         self.recon_head = (
@@ -120,7 +143,12 @@ class TimeSeriesTransformer(nn.Module):
         seq = torch.cat([cls, tokens], dim=1)  # (B, N+1, d)
         seq = self.pos_enc(seq)
         seq = self.input_dropout(seq)
-        encoded = self.encoder(seq)
+        if isinstance(self.encoder, nn.ModuleList):
+            encoded = seq
+            for block in self.encoder:
+                encoded = block(encoded)
+        else:
+            encoded = self.encoder(seq)
         encoded = self.norm(encoded)
         return encoded[:, 0], encoded[:, 1:], raw_patches
 

@@ -128,6 +128,8 @@ class ModelConfig:
     pos_encoding: str = "sincos"  # sincos | learned
     reconstruction_head: bool = True
     conv_stem: bool = True
+    encoder_type: str = "torch"  # torch | gated
+    stochastic_depth: float = 0.0
 
 
 @dataclass
@@ -250,6 +252,8 @@ class Config:
             )
         if self.model.kind not in {"baseline", "cnn", "transformer"}:
             raise ValueError(f"Unknown model.kind: {self.model.kind}")
+        if self.model.encoder_type not in {"torch", "gated"}:
+            raise ValueError(f"Unknown model.encoder_type: {self.model.encoder_type}")
         if self.data.storage_format not in {"hdf5", "npz", "parquet", "torch"}:
             raise ValueError(f"Unknown data.storage_format: {self.data.storage_format}")
 

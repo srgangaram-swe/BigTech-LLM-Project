@@ -12,6 +12,7 @@ Examples
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import typer
 from rich.console import Console
@@ -279,6 +280,23 @@ def run_full_pipeline_cmd(
     console.print(table)
     console.print(f"[bold]Report:[/bold] {out['report']}")
     console.print(f"[bold]Run dir:[/bold] {out['run_dir']}")
+
+
+@app.command("serve-dorkllm")
+def serve_dorkllm(
+    root: str = typer.Option(".", "--root", help="Repository root for docs/reports retrieval."),
+    host: str = typer.Option("127.0.0.1", "--host", help="Bind host."),
+    port: int = typer.Option(8787, "--port", help="Bind port."),
+    open_browser: bool = typer.Option(False, "--open", help="Open the UI in a browser."),
+) -> None:
+    """Serve the dorkLLM chat web app."""
+    from neuro_llm_lab.dorkllm.server import run_server
+
+    setup_logging()
+    root_path = Path(root).expanduser().resolve()
+    console.print(f"[bold magenta]dorkLLM[/bold magenta] -> http://{host}:{port}")
+    console.print(f"[dim]retrieval root: {root_path}[/dim]")
+    run_server(root_path, host=host, port=port, open_browser=open_browser)
 
 
 def _with_kind(cfg: Config, kind: str):
