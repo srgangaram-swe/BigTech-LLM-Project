@@ -62,6 +62,10 @@ preprocess: ## Preprocess + window the raw dataset
 pipeline: ## Run the full end-to-end pipeline
 	$(ACT) && neuro-llm-lab run-full-pipeline --config $(CONFIG)
 
+.PHONY: dorkllm-web
+dorkllm-web: ## Serve the local dorkLLM web chat UI
+	$(ACT) && neuro-llm-lab serve-dorkllm --root . --port 8787
+
 .PHONY: report
 report: ## Regenerate the Markdown/HTML report from the latest run
 	$(ACT) && neuro-llm-lab generate-report --config $(CONFIG)

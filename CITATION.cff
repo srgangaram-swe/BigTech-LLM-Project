@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: >-
+  neuro-llm-research-lab: A research platform bridging neural
+  signal processing and transformer/LLM-style representation learning
+message: If you use this software, please cite it using these metadata.
+type: software
+authors:
+  - given-names: Saif Ryan
+    family-names: Gangaram
+    # orcid: https://orcid.org/0000-0000-0000-0000  # add your ORCID
+repository-code: "https://github.com/srgangaram-swe/BigTech-LLM-Project"
+abstract: >-
+  An end-to-end, reproducible machine-learning research platform that trains
+  classical, convolutional, and transformer models on synthetic neural-style
+  time-series for motor-intent decoding, masked-signal reconstruction, and
+  self-supervised representation learning. It provides synthetic BCI-style data
+  generation, a signal-processing toolbox, a PyTorch training stack with
+  self-supervised pretraining, evaluation and representation-quality analysis,
+  experiment tracking, and automated reporting.
+keywords:
+  - brain-computer-interface
+  - neural-signal-processing
+  - transformers
+  - self-supervised-learning
+  - representation-learning
+  - pytorch
+  - time-series
+  - mlops
+license: MIT
+version: 0.1.0
+date-released: "2026-07-01"

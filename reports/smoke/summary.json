@@ -2,7 +2,7 @@
   "title": "neuro-llm-research-lab \u2014 Experiment Report",
   "dataset": {
     "name": "smoke",
-    "fingerprint": "540a9753ef1a",
+    "fingerprint": "00ae99476b5c",
     "n_trials": 80,
     "n_channels": 8,
     "n_samples": 192,
@@ -14,60 +14,53 @@
     ],
     "n_windows": 240,
     "window_size": 64,
-    "artifact_trial_pct": 18.8,
-    "mean_snr_db": -0.2
+    "artifact_trial_pct": 11.2,
+    "mean_snr_db": -0.27
   },
   "results": [
     {
       "name": "baseline (logreg)",
       "metrics": {
-        "test_accuracy": 0.9166666666666666,
-        "test_f1_macro": 0.9153439153439153,
-        "test_f1_weighted": 0.917989417989418,
-        "test_precision_macro": 0.9166666666666666,
-        "test_recall_macro": 0.9333333333333332,
-        "test_roc_auc_ovr": 1.0
+        "accuracy": 0.9166666666666666,
+        "f1_macro": 0.9153439153439153,
+        "roc_auc_ovr": 1.0
       },
       "params": null
     },
     {
       "name": "cnn",
       "metrics": {
-        "test_accuracy": 0.3333333333333333,
-        "test_f1_macro": 0.16666666666666666,
-        "test_f1_weighted": 0.16666666666666666,
-        "test_precision_macro": 0.1111111111111111,
-        "test_recall_macro": 0.3333333333333333,
-        "test_roc_auc_ovr": 0.5504862335880855
+        "accuracy": 0.3333333333333333,
+        "f1_macro": 0.16666666666666666,
+        "roc_auc_ovr": 0.43982583774250444,
+        "window_accuracy": 0.3333333333333333
       },
       "params": 11715
     },
     {
       "name": "transformer (pretrain+finetune)",
       "metrics": {
-        "test_accuracy": 0.3055555555555556,
-        "test_f1_macro": 0.2531328320802005,
-        "test_f1_weighted": 0.22932330827067668,
-        "test_precision_macro": 0.24871794871794872,
-        "test_recall_macro": 0.32407407407407407,
-        "test_roc_auc_ovr": 0.5088795806388399
+        "accuracy": 0.3333333333333333,
+        "f1_macro": 0.16666666666666666,
+        "roc_auc_ovr": 0.3606701940035273,
+        "window_accuracy": 0.3055555555555556
       },
-      "params": 56403
+      "params": 56691
     }
   ],
   "representation": {
     "probe_accuracy": 0.3888888888888889,
-    "probe_f1_macro": 0.382051282051282,
-    "silhouette": -0.02789560705423355,
-    "fisher_ratio": 0.07550325989723206,
-    "recon_mse": 1.2247203930077395,
-    "recon_mae": 0.8529898873826172,
-    "recon_nmse": 1.152899377248994,
-    "recon_r2": -0.15289937724899394
+    "probe_f1_macro": 0.38720639680159924,
+    "silhouette": -0.04435447230935097,
+    "fisher_ratio": 0.07520102709531784,
+    "recon_mse": 1.2141485179049154,
+    "recon_mae": 0.8598858258664789,
+    "recon_nmse": 1.1753151897807772,
+    "recon_r2": -0.1753151897807772
   },
   "ssl": {
     "objective": "masked",
-    "final_ssl_loss": 1.204578927585057
+    "final_ssl_loss": 1.1874775886535645
   },
   "hardware": {
     "python": "3.13.11",
@@ -80,5 +73,5 @@
     "mps_available": true,
     "gpu_name": null
   },
-  "runtime_sec": 1.6644421250020969
+  "runtime_sec": 2.045789916010108
 }

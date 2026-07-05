@@ -5,10 +5,12 @@ import json
 import numpy as np
 
 from neuro_llm_lab.evaluation.metrics import (
+    aggregate_trial_predictions,
     classification_metrics,
     confusion,
     reconstruction_metrics,
     spectral_distance,
+    trial_level_metrics,
 )
 from neuro_llm_lab.evaluation.probe import class_separability, linear_probe, reduce_embeddings
 from neuro_llm_lab.reports.generator import ReportContext, generate_report
@@ -32,6 +34,33 @@ def test_classification_and_reconstruction_metrics():
     assert metrics["test_accuracy"] == 0.75
     assert confusion(y_true, y_pred, 3).shape == (3, 3)
     assert rec["mse"] == 1.0
+
+
+def test_trial_level_probability_pooling():
+    proba = np.array(
+        [
+            [0.8, 0.2],
+            [0.6, 0.4],
+            [0.4, 0.6],
+            [0.2, 0.8],
+            [0.7, 0.3],
+        ]
+    )
+    trial_ids = np.array([10, 10, 11, 11, 12])
+    labels = np.array([0, 0, 1, 1, 0])
+
+    pooled_ids, y_true, y_pred, pooled = aggregate_trial_predictions(proba, trial_ids, labels)
+    metrics, metric_y_true, metric_y_pred = trial_level_metrics(
+        proba, trial_ids, labels, n_classes=2, prefix="test_trial_"
+    )
+
+    np.testing.assert_array_equal(pooled_ids, np.array([10, 11, 12]))
+    np.testing.assert_array_equal(y_true, np.array([0, 1, 0]))
+    np.testing.assert_array_equal(y_pred, np.array([0, 1, 0]))
+    np.testing.assert_allclose(pooled[0], np.array([0.7, 0.3]))
+    np.testing.assert_array_equal(metric_y_true, y_true)
+    np.testing.assert_array_equal(metric_y_pred, y_pred)
+    assert metrics["test_trial_accuracy"] == 1.0
 
 
 def test_representation_metrics_and_reduction():

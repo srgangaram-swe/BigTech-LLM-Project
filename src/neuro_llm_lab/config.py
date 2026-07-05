@@ -67,6 +67,13 @@ class DataConfig:
     artifact_prob: float = 0.25
     line_noise_hz: float = 60.0
     noise_std: float = 0.6
+    # Realism / difficulty knobs. Trial-to-trial pattern jitter and per-subject
+    # channel-gain offsets make a single global band-power template imperfect —
+    # mirroring the non-stationarity and cross-subject variability of real BCI
+    # data, and giving the decoding task genuine headroom above the baseline.
+    n_subjects: int = 4
+    pattern_jitter: float = 0.0  # per-trial multiplicative jitter on ERD gains
+    subject_gain_std: float = 0.0  # per-subject channel-gain heterogeneity
     # Split fractions (train/val/test); must sum to 1.0.
     split: tuple[float, float, float] = (0.7, 0.15, 0.15)
     storage_format: str = "hdf5"  # one of: hdf5, npz, parquet, torch
@@ -120,6 +127,9 @@ class ModelConfig:
     max_patches: int = 64
     pos_encoding: str = "sincos"  # sincos | learned
     reconstruction_head: bool = True
+    conv_stem: bool = True
+    encoder_type: str = "torch"  # torch | gated
+    stochastic_depth: float = 0.0
 
 
 @dataclass
@@ -242,6 +252,8 @@ class Config:
             )
         if self.model.kind not in {"baseline", "cnn", "transformer"}:
             raise ValueError(f"Unknown model.kind: {self.model.kind}")
+        if self.model.encoder_type not in {"torch", "gated"}:
+            raise ValueError(f"Unknown model.encoder_type: {self.model.encoder_type}")
         if self.data.storage_format not in {"hdf5", "npz", "parquet", "torch"}:
             raise ValueError(f"Unknown data.storage_format: {self.data.storage_format}")
 

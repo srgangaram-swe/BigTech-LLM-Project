@@ -63,12 +63,124 @@ class PatchEmbed(nn.Module):
     def num_patches(self, n_samples: int) -> int:
         return (n_samples - self.patch_size) // self.patch_stride + 1
 
-    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        """``x``: (B, C, T) -> (tokens (B, N, d_model), raw_patches (B, N, C*P))."""
+    def unfold(self, x: torch.Tensor) -> torch.Tensor:
+        """``x``: (B, C, T) -> flattened patches ``(B, N, C*patch_size)``."""
         patches = x.unfold(dimension=2, size=self.patch_size, step=self.patch_stride)
         b, c, n, p = patches.shape
-        flat = patches.permute(0, 2, 1, 3).reshape(b, n, c * p)
+        return patches.permute(0, 2, 1, 3).reshape(b, n, c * p)
+
+    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """``x``: (B, C, T) -> (tokens (B, N, d_model), raw_patches (B, N, C*P))."""
+        flat = self.unfold(x)
         return self.proj(flat), flat
+
+
+class ConvTokenizer(nn.Module):
+    """Depthwise-separable temporal conv front-end applied before patchifying.
+
+    A small convolutional stem gives the transformer a strong local inductive
+    bias for signals (as in wav2vec / Conformer front-ends), letting attention
+    focus on longer-range structure. It preserves ``(B, C, T)`` shape so the raw
+    reconstruction target is unchanged.
+    """
+
+    def __init__(self, n_channels: int, kernel: int = 7, dropout: float = 0.0):
+        super().__init__()
+        pad = kernel // 2
+        self.net = nn.Sequential(
+            nn.Conv1d(n_channels, n_channels, kernel, padding=pad, groups=n_channels),
+            nn.Conv1d(n_channels, n_channels, 1),
+            nn.GELU(),
+            nn.BatchNorm1d(n_channels),
+            nn.Conv1d(n_channels, n_channels, kernel, padding=pad, groups=n_channels),
+            nn.Conv1d(n_channels, n_channels, 1),
+            nn.GELU(),
+            nn.Dropout(dropout),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return x + self.net(x)  # residual: stem refines, never destroys, the signal
+
+
+class RMSNorm(nn.Module):
+    """Root-mean-square normalization, common in modern LLM blocks."""
+
+    def __init__(self, d_model: int, eps: float = 1e-6):
+        super().__init__()
+        self.eps = eps
+        self.weight = nn.Parameter(torch.ones(d_model))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        rms = x.pow(2).mean(dim=-1, keepdim=True).add(self.eps).rsqrt()
+        return x * rms * self.weight
+
+
+class StochasticDepth(nn.Module):
+    """Drop residual branches per sample for deeper transformer regularization."""
+
+    def __init__(self, p: float = 0.0):
+        super().__init__()
+        self.p = float(p)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if not self.training or self.p <= 0:
+            return x
+        keep = 1.0 - self.p
+        shape = (x.shape[0],) + (1,) * (x.ndim - 1)
+        mask = torch.empty(shape, dtype=x.dtype, device=x.device).bernoulli_(keep)
+        return x * mask / keep
+
+
+class SwiGLUFeedForward(nn.Module):
+    """SwiGLU MLP block used by several modern frontier-scale LLM families."""
+
+    def __init__(self, d_model: int, ffn_mult: int = 4, dropout: float = 0.1):
+        super().__init__()
+        hidden = int(d_model * ffn_mult * 2 / 3)
+        hidden = max(8, hidden)
+        self.in_proj = nn.Linear(d_model, hidden * 2)
+        self.out_proj = nn.Linear(hidden, d_model)
+        self.drop = nn.Dropout(dropout)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        gate, value = self.in_proj(x).chunk(2, dim=-1)
+        return self.out_proj(self.drop(nn.functional.silu(gate) * value))
+
+
+class GatedTransformerBlock(nn.Module):
+    """Pre-norm attention block with RMSNorm, SwiGLU, and stochastic depth.
+
+    This is still intentionally laptop-scale, but it moves the encoder closer to
+    contemporary LLM design patterns than ``nn.TransformerEncoderLayer``.
+    """
+
+    def __init__(
+        self,
+        d_model: int,
+        n_heads: int,
+        ffn_mult: int = 4,
+        dropout: float = 0.1,
+        stochastic_depth: float = 0.0,
+    ):
+        super().__init__()
+        self.norm1 = RMSNorm(d_model)
+        self.attn = nn.MultiheadAttention(
+            d_model,
+            n_heads,
+            dropout=dropout,
+            batch_first=True,
+        )
+        self.norm2 = RMSNorm(d_model)
+        self.ffn = SwiGLUFeedForward(d_model, ffn_mult=ffn_mult, dropout=dropout)
+        self.drop = nn.Dropout(dropout)
+        self.drop_path = StochasticDepth(stochastic_depth)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h = self.norm1(x)
+        attn_out, _ = self.attn(h, h, h, need_weights=False)
+        x = x + self.drop_path(self.drop(attn_out))
+        x = x + self.drop_path(self.drop(self.ffn(self.norm2(x))))
+        return x
 
 
 class ClassificationHead(nn.Module):

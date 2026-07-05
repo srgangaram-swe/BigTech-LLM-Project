@@ -69,6 +69,64 @@ def confusion(y_true: np.ndarray, y_pred: np.ndarray, n_classes: int) -> np.ndar
     return confusion_matrix(y_true, y_pred, labels=list(range(n_classes)))
 
 
+def aggregate_trial_predictions(
+    window_proba: np.ndarray,
+    window_trial_ids: np.ndarray,
+    window_labels: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Pool per-window class probabilities into one prediction per trial.
+
+    A real BCI makes a decision per *trial*, not per 0.5 s window, so we average
+    the softmax probabilities of every window that belongs to a trial. This is a
+    small ensemble that both raises accuracy and makes the deep models directly
+    comparable to the trial-level classical baseline.
+
+    Returns ``(trial_ids, y_true_trial, y_pred_trial, proba_trial)``.
+    """
+    window_proba = np.asarray(window_proba)
+    window_trial_ids = np.asarray(window_trial_ids)
+    window_labels = np.asarray(window_labels)
+    if window_proba.ndim != 2:
+        raise ValueError("window_proba must be a 2D array of shape (n_windows, n_classes)")
+    if window_trial_ids.shape[0] != window_proba.shape[0]:
+        raise ValueError("window_trial_ids length must match window_proba rows")
+    if window_labels.shape[0] != window_proba.shape[0]:
+        raise ValueError("window_labels length must match window_proba rows")
+    if window_proba.shape[0] == 0:
+        raise ValueError("cannot aggregate zero window predictions")
+    trial_ids = np.unique(window_trial_ids)
+    n_classes = window_proba.shape[1]
+    proba_trial = np.zeros((len(trial_ids), n_classes), dtype=np.float64)
+    y_true_trial = np.zeros(len(trial_ids), dtype=np.int64)
+    for i, tid in enumerate(trial_ids):
+        sel = window_trial_ids == tid
+        proba_trial[i] = window_proba[sel].mean(axis=0)
+        labels = window_labels[sel]
+        if np.unique(labels).size != 1:
+            raise ValueError(f"trial {tid!r} has inconsistent window labels")
+        y_true_trial[i] = int(labels[0])
+    y_pred_trial = proba_trial.argmax(axis=1)
+    return trial_ids, y_true_trial, y_pred_trial, proba_trial
+
+
+def trial_level_metrics(
+    window_proba: np.ndarray,
+    window_trial_ids: np.ndarray,
+    window_labels: np.ndarray,
+    n_classes: int,
+    prefix: str = "trial_",
+) -> tuple[dict[str, float], np.ndarray, np.ndarray]:
+    """Classification metrics after pooling window probabilities per trial.
+
+    Returns ``(metrics, y_true_trial, y_pred_trial)``.
+    """
+    _, y_true, y_pred, proba = aggregate_trial_predictions(
+        window_proba, window_trial_ids, window_labels
+    )
+    metrics = classification_metrics(y_true, y_pred, proba, n_classes, prefix=prefix)
+    return metrics, y_true, y_pred
+
+
 def reconstruction_metrics(
     recon: np.ndarray, target: np.ndarray, mask: np.ndarray | None = None, prefix: str = ""
 ) -> dict[str, float]:

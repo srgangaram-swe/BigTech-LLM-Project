@@ -1,0 +1,32 @@
+name: "🔬 Research task"
+description: A scoped experiment or ablation with a hypothesis and success criteria.
+title: "[research]: "
+labels: ["research"]
+body:
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Hypothesis
+      description: The claim this experiment tests.
+      placeholder: "Masked pretraining improves linear-probe accuracy over training from scratch by >5 points."
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: Method
+      description: Datasets, configs, sweeps, and baselines.
+    validations:
+      required: true
+  - type: textarea
+    id: success
+    attributes:
+      label: Success criteria
+      description: The metric(s) and threshold that decide the outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: deliverable
+    attributes:
+      label: Deliverable
+      description: Report section, figure, or benchmark table to produce.

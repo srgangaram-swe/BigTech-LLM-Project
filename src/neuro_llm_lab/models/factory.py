@@ -40,6 +40,9 @@ def build_deep_model(
             pos_encoding=cfg.pos_encoding,
             max_patches=cfg.max_patches,
             reconstruction_head=cfg.reconstruction_head,
+            conv_stem=cfg.conv_stem,
+            encoder_type=cfg.encoder_type,
+            stochastic_depth=cfg.stochastic_depth,
         )
     raise ValueError(f"build_deep_model does not support kind={cfg.kind!r}")
 

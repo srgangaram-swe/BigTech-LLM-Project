@@ -1,0 +1,68 @@
+{
+  "runs": [
+    {
+      "variant": "scratch",
+      "pretrained": false,
+      "ssl_objective": "none",
+      "seed": 1337,
+      "dataset": "example_benchmark_scratch_seed1337",
+      "runtime_sec": 48.219,
+      "baseline_accuracy": 1.0,
+      "cnn_accuracy": 0.8169014084507042,
+      "transformer_accuracy": 0.7605633802816901,
+      "transformer_f1_macro": 0.7439465152713791,
+      "transformer_window_accuracy": 0.6398390342052314,
+      "probe_accuracy": 0.641851106639839,
+      "ssl_loss": null,
+      "report": "/Users/srgangaram/Desktop/bigtech_project/neuro-llm-research-lab/reports/example_benchmark_scratch_seed1337/report.md"
+    },
+    {
+      "variant": "pretrained_masked",
+      "pretrained": true,
+      "ssl_objective": "masked",
+      "seed": 1337,
+      "dataset": "example_benchmark_pretrained_masked_seed1337",
+      "runtime_sec": 60.491,
+      "baseline_accuracy": 1.0,
+      "cnn_accuracy": 0.8169014084507042,
+      "transformer_accuracy": 0.7464788732394366,
+      "transformer_f1_macro": 0.744176961250132,
+      "transformer_window_accuracy": 0.6237424547283702,
+      "probe_accuracy": 0.6197183098591549,
+      "ssl_loss": 0.9645778613836586,
+      "report": "/Users/srgangaram/Desktop/bigtech_project/neuro-llm-research-lab/reports/example_benchmark_pretrained_masked_seed1337/report.md"
+    },
+    {
+      "variant": "pretrained_contrastive",
+      "pretrained": true,
+      "ssl_objective": "contrastive",
+      "seed": 1337,
+      "dataset": "example_benchmark_pretrained_contrastive_seed1337",
+      "runtime_sec": 58.451,
+      "baseline_accuracy": 1.0,
+      "cnn_accuracy": 0.8169014084507042,
+      "transformer_accuracy": 0.7746478873239436,
+      "transformer_f1_macro": 0.7718008255933952,
+      "transformer_window_accuracy": 0.6197183098591549,
+      "probe_accuracy": 0.613682092555332,
+      "ssl_loss": 1.917728758993603,
+      "report": "/Users/srgangaram/Desktop/bigtech_project/neuro-llm-research-lab/reports/example_benchmark_pretrained_contrastive_seed1337/report.md"
+    },
+    {
+      "variant": "pretrained_next_window",
+      "pretrained": true,
+      "ssl_objective": "next_window",
+      "seed": 1337,
+      "dataset": "example_benchmark_pretrained_next_window_seed1337",
+      "runtime_sec": 48.216,
+      "baseline_accuracy": 1.0,
+      "cnn_accuracy": 0.8169014084507042,
+      "transformer_accuracy": 0.8591549295774648,
+      "transformer_f1_macro": 0.8559415494899366,
+      "transformer_window_accuracy": 0.6539235412474849,
+      "probe_accuracy": 0.6338028169014085,
+      "ssl_loss": 0.30363993316280596,
+      "report": "/Users/srgangaram/Desktop/bigtech_project/neuro-llm-research-lab/reports/example_benchmark_pretrained_next_window_seed1337/report.md"
+    }
+  ]
+}

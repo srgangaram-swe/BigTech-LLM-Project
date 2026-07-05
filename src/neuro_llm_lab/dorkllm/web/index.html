@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>dorkLLM</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <canvas id="matrix" aria-hidden="true"></canvas>
+    <main class="shell">
+      <aside class="rail">
+        <div class="brand">
+          <span class="brand-mark">d</span>
+          <div>
+            <h1>dorkLLM</h1>
+            <p id="status">local-rag</p>
+          </div>
+        </div>
+        <div class="stat-grid">
+          <div>
+            <span>best sweep</span>
+            <strong>0.8592</strong>
+          </div>
+          <div>
+            <span>variant</span>
+            <strong>next-window</strong>
+          </div>
+          <div>
+            <span>encoder</span>
+            <strong>gated</strong>
+          </div>
+        </div>
+        <div class="prompts">
+          <button data-prompt="How do we make dorkLLM less toy-like?">scale plan</button>
+          <button data-prompt="What is the strongest benchmark result?">benchmark</button>
+          <button data-prompt="Explain the new gated transformer architecture.">architecture</button>
+        </div>
+      </aside>
+
+      <section class="chat-panel" aria-label="dorkLLM chat">
+        <div id="messages" class="messages"></div>
+        <form id="chat-form" class="composer">
+          <textarea
+            id="message"
+            rows="2"
+            autocomplete="off"
+            placeholder="Ask dorkLLM about models, data, sweeps, or the next scale-up..."
+          ></textarea>
+          <button type="submit" aria-label="Send message">Send</button>
+        </form>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -47,6 +47,7 @@ model:
   max_patches: 16
   pos_encoding: sincos
   reconstruction_head: true
+  conv_stem: true
 
 ssl:
   objective: masked

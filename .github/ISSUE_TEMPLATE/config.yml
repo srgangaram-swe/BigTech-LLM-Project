@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 📖 Documentation
+    url: https://github.com/srgangaram-swe/BigTech-LLM-Project/tree/main/docs
+    about: Architecture, modeling, evaluation, and positioning docs.
+  - name: 🗺️ Roadmap
+    url: https://github.com/srgangaram-swe/BigTech-LLM-Project/blob/main/ROADMAP.md
+    about: Planned work and good first issues.

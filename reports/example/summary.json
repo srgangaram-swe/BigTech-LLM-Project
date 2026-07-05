@@ -1,0 +1,78 @@
+{
+  "title": "neuro-llm-research-lab \u2014 Experiment Report",
+  "dataset": {
+    "name": "example",
+    "fingerprint": "e432d7e62d3d",
+    "n_trials": 480,
+    "n_channels": 16,
+    "n_samples": 512,
+    "sampling_rate_hz": 256.0,
+    "classes": [
+      "rest",
+      "left_hand",
+      "right_hand",
+      "feet"
+    ],
+    "n_windows": 3360,
+    "window_size": 128,
+    "artifact_trial_pct": 25.2,
+    "mean_snr_db": -2.81
+  },
+  "results": [
+    {
+      "name": "baseline (random_forest)",
+      "metrics": {
+        "accuracy": 1.0,
+        "f1_macro": 1.0,
+        "roc_auc_ovr": 0.9994939271255061
+      },
+      "params": null
+    },
+    {
+      "name": "cnn",
+      "metrics": {
+        "accuracy": 0.8169014084507042,
+        "f1_macro": 0.8004985754985755,
+        "roc_auc_ovr": 0.9739021212165088,
+        "window_accuracy": 0.7183098591549296
+      },
+      "params": 336900
+    },
+    {
+      "name": "transformer (pretrain+finetune)",
+      "metrics": {
+        "accuracy": 0.7464788732394366,
+        "f1_macro": 0.744176961250132,
+        "roc_auc_ovr": 0.9358786092459204,
+        "window_accuracy": 0.6237424547283702
+      },
+      "params": 886148
+    }
+  ],
+  "representation": {
+    "probe_accuracy": 0.6197183098591549,
+    "probe_f1_macro": 0.6207009531412284,
+    "silhouette": 0.11659006029367447,
+    "fisher_ratio": 0.4156986474990845,
+    "recon_mse": 1.2880879361399278,
+    "recon_mae": 0.8861001214232809,
+    "recon_nmse": 1.2286580799069284,
+    "recon_r2": -0.22865807990692844
+  },
+  "ssl": {
+    "objective": "masked",
+    "final_ssl_loss": 0.9645778613836586
+  },
+  "hardware": {
+    "python": "3.13.11",
+    "platform": "macOS-15.5-arm64-arm-64bit-Mach-O",
+    "processor": "arm",
+    "cpu_count": 10,
+    "torch_version": "2.12.1",
+    "device": "mps",
+    "cuda_available": false,
+    "mps_available": true,
+    "gpu_name": null
+  },
+  "runtime_sec": 59.78477191699494
+}
