@@ -7,9 +7,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
-- **dorkLLM upgrade path** with a larger scale-up config, a gated transformer
-  encoder (RMSNorm, SwiGLU, stochastic depth), and a local Matrix-rain chat UI
-  over repo docs/reports.
 - **Trial-level evaluation** via softmax pooling of window predictions, making
   the deep decoders directly comparable to the trial-level classical baseline
   and matching how a real BCI makes per-trial decisions.

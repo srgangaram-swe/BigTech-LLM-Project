@@ -23,7 +23,6 @@ or cloud compute is required.
 - [Why It Matters](#why-it-matters)
 - [Architecture](#architecture)
 - [Benchmark Sweeps](#benchmark-sweeps)
-- [dorkLLM Web App](#dorkllm-web-app)
 - [Repository Map](#repository-map)
 - [Documentation](#documentation)
 - [Limitations](#limitations)
@@ -152,23 +151,6 @@ The sweep writes `summary.json`, `summary.csv`, a Markdown report, and a figure.
 It compares supervised training from scratch against masked, contrastive, and
 next-window pretraining. See [docs/benchmark_sweeps.md](docs/benchmark_sweeps.md).
 
-## dorkLLM Web App
-
-Run the local chat UI:
-
-```bash
-neuro-llm-lab serve-dorkllm --root . --port 8787
-```
-
-Then open `http://127.0.0.1:8787`.
-
-The app serves a purple Matrix-rain chat surface backed by a local RAG assistant
-over this repo's docs, configs, and reports. It can answer questions about the
-benchmark sweep, scale-up plan, architecture, and generated reports with local
-citations. The stronger research path is captured in `configs/dorkllm.yaml`,
-which scales data and uses a gated transformer with RMSNorm, SwiGLU, stochastic
-depth, and next-window pretraining.
-
 ## Repository Map
 
 ```text
@@ -197,7 +179,6 @@ the CLI when needed.
 - [Transformer pretraining](docs/transformer_pretraining.md)
 - [Evaluation](docs/evaluation.md)
 - [Benchmark sweeps](docs/benchmark_sweeps.md)
-- [dorkLLM upgrade](docs/dorkllm.md)
 - [Resume positioning](docs/resume_positioning.md)
 - [Neuralink/BCI positioning](docs/neuralink_positioning.md)
 - [LLM engineering positioning](docs/llm_engineering_positioning.md)

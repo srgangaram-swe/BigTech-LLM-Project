@@ -42,12 +42,3 @@ def test_config_validation_rejects_inconsistent_splits():
 
     with pytest.raises(ValueError, match="sum to 1.0"):
         cfg.validate()
-
-
-def test_dorkllm_config_loads_gated_transformer():
-    cfg = Config.load("configs/dorkllm.yaml")
-
-    assert cfg.data.n_trials == 2400
-    assert cfg.model.encoder_type == "gated"
-    assert cfg.model.stochastic_depth == 0.08
-    assert cfg.ssl.objective == "next_window"

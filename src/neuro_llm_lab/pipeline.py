@@ -380,8 +380,6 @@ def _model_param_dict(mc) -> dict[str, Any]:
             "n_layers": mc.n_layers,
             "patch_size": mc.patch_size,
             "conv_stem": mc.conv_stem,
-            "encoder_type": mc.encoder_type,
-            "stochastic_depth": mc.stochastic_depth,
         }
     if mc.kind == "cnn":
         return {"cnn_channels": mc.cnn_channels, "use_lstm": mc.use_lstm}

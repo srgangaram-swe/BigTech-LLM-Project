@@ -68,7 +68,7 @@ Documentation = "https://github.com/srgangaram-swe/BigTech-LLM-Project/tree/main
 where = ["src"]
 
 [tool.setuptools.package-data]
-neuro_llm_lab = ["py.typed", "dorkllm/web/*"]
+neuro_llm_lab = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
