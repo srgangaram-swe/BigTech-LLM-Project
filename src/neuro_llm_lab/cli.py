@@ -1,4 +1,4 @@
-"""Command-line interface for neuro-llm-research-lab (Typer).
+"""Command-line interface for SynaptiCast (Typer).
 
 Examples
 --------
@@ -24,7 +24,7 @@ from neuro_llm_lab.logging_utils import get_logger, setup_logging
 app = typer.Typer(
     add_completion=False,
     no_args_is_help=True,
-    help="Neural signal-processing + transformer/LLM-style representation learning lab.",
+    help="Leakage-safe neural telemetry decoding, forecasting, and research platform.",
 )
 console = Console()
 logger = get_logger(__name__)
@@ -72,7 +72,7 @@ def _print_metrics(title: str, metrics: dict) -> None:
 @app.command()
 def version() -> None:
     """Print the package version."""
-    console.print(f"neuro-llm-research-lab {__version__}")
+    console.print(f"SynaptiCast {__version__}")
 
 
 @app.command()
@@ -213,7 +213,7 @@ def evaluate_model(
         ckpt = paths.models / model / "best.pt"
         if not ckpt.exists():
             raise typer.BadParameter(f"No checkpoint at {ckpt}; train the model first.")
-        blob = torch.load(ckpt, map_location=device, weights_only=False)
+        blob = torch.load(ckpt, map_location=device, weights_only=True)
         net.load_state_dict(blob["model_state"])
         trainer = SupervisedTrainer(net, cfg.training, device, n_classes)
         loaders = make_dataloaders(windowed, cfg.training.batch_size)
@@ -279,6 +279,50 @@ def run_full_pipeline_cmd(
     console.print(table)
     console.print(f"[bold]Report:[/bold] {out['report']}")
     console.print(f"[bold]Run dir:[/bold] {out['run_dir']}")
+
+
+@app.command("run-telemetry")
+def run_telemetry_cmd(
+    config: str = typer.Option(
+        "configs/telemetry.yaml",
+        "--config",
+        "-c",
+        help="Typed SynaptiCast telemetry YAML config.",
+    ),
+) -> None:
+    """Run the subject-held-out decoding and probabilistic forecast benchmark."""
+    from neuro_llm_lab.telemetry.config import TelemetryExperimentConfig
+    from neuro_llm_lab.telemetry.pipeline import run_telemetry_experiment
+
+    setup_logging()
+    telemetry_config = TelemetryExperimentConfig.load(config)
+    summary = run_telemetry_experiment(telemetry_config)
+    metrics = summary["metrics"]
+    table = Table(title="SynaptiCast held-out-subject evidence", header_style="bold cyan")
+    table.add_column("question")
+    table.add_column("metric", justify="right")
+    table.add_row(
+        "observed response → command",
+        f"accuracy {metrics['response_decoder']['accuracy']:.3f}",
+    )
+    table.add_row(
+        "past + command → future response",
+        f"forecast skill {metrics['forecast']['skill_vs_baseline']:.3f}",
+    )
+    table.add_row(
+        "forecast → independently decoded command",
+        f"round-trip {metrics['round_trip']['accuracy']:.3f}",
+    )
+    table.add_row(
+        "warm CPU inference",
+        f"p95 {metrics['latency']['latency_p95_ms']:.3f} ms",
+    )
+    console.print(table)
+    console.print(
+        "[yellow]Simulation only:[/yellow] not clinical, stimulation-safety, or "
+        "biological-comprehension evidence."
+    )
+    console.print(f"[bold]Report:[/bold] {telemetry_config.output_dir}/report.md")
 
 
 def _with_kind(cfg: Config, kind: str):

@@ -21,7 +21,8 @@ class SinusoidalPositionalEncoding(nn.Module):
         self.register_buffer("pe", pe.unsqueeze(0))  # (1, max_len, d_model)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return x + self.pe[:, : x.size(1)]
+        pe = self.get_buffer("pe")
+        return x + pe[:, : x.size(1)]
 
 
 class LearnedPositionalEncoding(nn.Module):

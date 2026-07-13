@@ -1,14 +1,14 @@
 name: "🔬 Research task"
 description: A scoped experiment or ablation with a hypothesis and success criteria.
 title: "[research]: "
-labels: ["research"]
+labels: ["type:research"]
 body:
   - type: textarea
     id: hypothesis
     attributes:
       label: Hypothesis
       description: The claim this experiment tests.
-      placeholder: "Masked pretraining improves linear-probe accuracy over training from scratch by >5 points."
+      placeholder: "A named model improves a pre-registered metric over a named baseline on held-out subjects."
     validations:
       required: true
   - type: textarea
@@ -30,3 +30,32 @@ body:
     attributes:
       label: Deliverable
       description: Report section, figure, or benchmark table to produce.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Primary area
+      description: Add the matching area:* label after submission.
+      options:
+        - area:data
+        - area:evaluation
+        - area:model
+        - area:signal-processing
+        - area:neuroimaging
+        - area:platform
+        - area:edge-runtime
+    validations:
+      required: true
+  - type: textarea
+    id: validity
+    attributes:
+      label: Validity and leakage controls
+      description: Split unit, held-out groups, calibration data, confound checks, and stopping rule.
+    validations:
+      required: true
+  - type: textarea
+    id: limitations
+    attributes:
+      label: Limitations and claim boundary
+      description: State what this experiment cannot establish, especially for synthetic or human neural data.
+    validations:
+      required: true

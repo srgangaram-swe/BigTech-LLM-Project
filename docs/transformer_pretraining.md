@@ -12,7 +12,15 @@ Two augmented views of each neural window are generated with noise, temporal mas
 
 ## Next-window prediction
 
-Patch token `i` predicts raw patch `i + 1`, giving a causal sequence objective analogous to next-token prediction.
+Patch token `i` predicts raw patch `i + 1` under a strict upper-triangular
+attention mask, giving a causal sequence objective analogous to next-token
+prediction. A regression test verifies that changing a future target patch
+cannot change the prediction made from its preceding context.
+
+Results generated before the causal mask was introduced are invalid for
+forecasting claims because the bidirectional encoder could attend to the target
+patch. They are retained only as historical artifacts and are not headline
+evidence.
 
 ## Fine-tuning
 

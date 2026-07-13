@@ -156,7 +156,7 @@ def _save_torch(ds: RawDataset, path: Path) -> None:
         {
             "X": torch.from_numpy(ds.X),
             "y": torch.from_numpy(ds.y),
-            "splits": list(ds.splits),
+            "splits": [str(value) for value in ds.splits],
             "artifact_mask": torch.from_numpy(ds.artifact_mask),
         },
         path,
@@ -166,7 +166,7 @@ def _save_torch(ds: RawDataset, path: Path) -> None:
 def _load_torch(path: Path) -> dict[str, np.ndarray]:
     import torch
 
-    blob = torch.load(path, map_location="cpu", weights_only=False)
+    blob = torch.load(path, map_location="cpu", weights_only=True)
     return {
         "X": blob["X"].numpy(),
         "y": blob["y"].numpy(),

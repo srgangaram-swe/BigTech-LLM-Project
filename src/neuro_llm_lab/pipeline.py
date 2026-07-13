@@ -331,7 +331,7 @@ def stage_finetune_transformer(
 
     pretrained_path = pretrained_path or (paths.models / "transformer" / "pretrained.pt")
     if pretrained_path.exists():
-        blob = torch.load(pretrained_path, map_location=device, weights_only=False)
+        blob = torch.load(pretrained_path, map_location=device, weights_only=True)
         missing, unexpected = model.load_state_dict(blob["model_state"], strict=False)
         logger.info(
             "Loaded pretrained encoder (%d missing, %d unexpected keys)",
@@ -450,7 +450,7 @@ def generate_figures(
 
     # Representation + reconstruction + attention from the transformer (if trained).
     if deep_results is not None:
-        model = deep_results["model"]
+        model: Any = deep_results["model"]
         loaders = deep_results["loaders"]
         device = resolve_device(cfg.training.device)
         preds = deep_results["trainer"].predict(loaders["test"])
@@ -474,7 +474,8 @@ def generate_figures(
         ):
             xb, _ = next(iter(loaders["test"]))
             xb = xb.to(device)
-            mask = torch.zeros(xb.size(0), model.n_patches, dtype=torch.bool, device=device)
+            n_patches = int(model.n_patches)
+            mask = torch.zeros(xb.size(0), n_patches, dtype=torch.bool, device=device)
             mask[:, ::2] = True  # mask every other patch
             with torch.no_grad():
                 recon, target = model.masked_reconstruct(xb, mask)

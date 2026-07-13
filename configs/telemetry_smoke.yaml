@@ -1,0 +1,32 @@
+# Tiny deterministic telemetry integration test for CI.
+seed: 7
+output_dir: reports/telemetry_smoke
+device: cpu
+
+data:
+  n_trials: 54
+  n_channels: 4
+  fs: 100.0
+  context_seconds: 0.24
+  future_seconds: 0.30
+  n_subjects: 9
+  sessions_per_subject: 2
+  noise_std: 0.2
+
+model:
+  hidden_dim: 16
+  command_dim: 8
+  n_spectral_bands: 4
+
+training:
+  epochs: 2
+  batch_size: 12
+  learning_rate: 0.002
+  early_stopping_patience: 2
+
+evaluation:
+  bootstrap_samples: 25
+  calibration_bins: 5
+  latency_warmup: 2
+  latency_repeats: 5
+  corruption_levels: [0.0, 0.2]

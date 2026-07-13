@@ -1,61 +1,91 @@
-# Dataset Card
+# Dataset card
 
-## Dataset
+## Intended use
 
-The default dataset is a deterministic synthetic motor-intent corpus generated
-by `neuro_llm_lab.data.synthetic.generate_dataset`.
+SynaptiCast ships deterministic synthetic datasets for software validation,
+controlled ablations, leakage tests, and visualization development. They allow
+the full pipeline to run without distributing human-subject data.
 
-Each trial is a multichannel neural-style time series with:
+They are not evidence of performance on people, implants, clinical cohorts, or
+real neural acquisition systems. The telemetry signals are simulated cortical
+field potentials—not implanted intracortical spike trains—and are not suitable
+for physiological, therapeutic, or safety conclusions.
 
-- Mu rhythm activity in the 8-13 Hz band.
-- Beta rhythm activity in the 13-30 Hz band.
-- Class-dependent event-related desynchronization patterns.
-- Pink background activity, sparse spike-like events, white sensor noise, and
-  mains line noise.
-- Optional blink, drift, and electrode-pop artifacts with sample-level masks.
-- Trial metadata: label, split, subject, session, artifact flag, and SNR.
+## Dataset families
 
-## Labels
+### Legacy offline motor-intent trials
 
-The default classes are:
+`neuro_llm_lab.data.synthetic.generate_dataset` creates multichannel trials for
+`rest`, `left_hand`, `right_hand`, and `feet` by default. Signals contain
+class-linked mu/beta rhythm modulation, pink activity, sensor noise, line noise,
+and optional blink, drift, and electrode-pop artifacts. Metadata include trial,
+label, split, subject, session, artifact status, and SNR.
 
-- `rest`
-- `left_hand`
-- `right_hand`
-- `feet`
+This dataset supports the original classification and representation-learning
+pipeline. Its stratified trial split is not a subject-disjoint generalization
+benchmark; subject metadata and training-only normalization help audit the
+pipeline but do not repair that limitation.
 
-Configs can change the class list and class weights.
+### Command-conditioned telemetry
 
-## Splits
+`neuro_llm_lab.telemetry.simulate_telemetry` creates aligned arrays:
 
-Splits are stratified at the trial level into train, validation, and test sets.
-The preprocessing normalizer is fit on training trials only to avoid leakage.
-Deep models are trained on windows, but evaluation pools window probabilities
-back to the trial level.
+- `context`: strictly pre-command signal, shaped trials × channels × samples;
+- `future`: observed post-command target;
+- `command`, `subject_id`, `session_id`, and `splits`;
+- `response_envelope`: the simulator's post-command modulation; and
+- when corruption is enabled, `clean_future`, `artifact_mask`, and
+  `packet_loss_mask`.
 
-## Why Synthetic Data
+Context and future share oscillatory phase across the boundary. Active commands
+induce spatially patterned, continuous mu/beta modulation and a damped evoked
+component over spatially correlated 1/f background activity. Subject and
+session gains/drift create nuisance variation. Commands are balanced within
+subject, and complete subjects are assigned to exactly one of train,
+validation, or test before signal generation.
 
-Synthetic data keep the repository self-contained, reproducible, and safe to run
-without restricted clinical or human-subject data. The generator is designed to
-exercise the engineering stack: I/O, preprocessing, baselines, deep training,
-self-supervised objectives, metrics, figures, and reports.
+## Evaluation and leakage controls
 
-## Known Gaps
+- Simulator output is deterministic for a fixed argument set and seed.
+- Telemetry splits are subject-disjoint and validated at construction time.
+- Normalization statistics are estimated from training trials only.
+- Validation selects calibration parameters and checkpoints; test labels must
+  not tune the system.
+- Subject-cluster resampling, rather than independent-trial resampling, is used
+  for telemetry confidence intervals.
+- Corruptions retain clean targets and exact masks so robustness analyses can
+  distinguish altered acquisition from the latent clean signal.
 
-- Synthetic spectra and artifacts are simplified.
-- Subject metadata currently models variability but does not enforce a
-  cross-subject evaluation split.
-- No demographic or clinical attributes exist in the synthetic dataset.
-- Results should be interpreted as pipeline validation, not real-world BCI
-  performance.
+Multiple simulator seeds are required for headline telemetry evidence. PyTorch
+reproducibility remains scoped to the recorded software/hardware environment;
+identical seeds do not guarantee equality across releases or platforms
+([PyTorch guidance](https://docs.pytorch.org/docs/stable/notes/randomness.html)).
 
-## Recommended Reporting
+## Known failure modes and biases
 
-When publishing or comparing runs, include:
+- Rhythm, evoked-response, 1/f, artifact, and packet-loss models are simplified
+  engineering motifs rather than validated neurophysiology.
+- Subject/session effects are parameterized nuisance variables, not demographic,
+  anatomical, clinical, or device diversity.
+- Default command labels borrow motor-task language but do not model intention,
+  agency, learning, stimulation, or comprehension.
+- The simulator exposes stable command-linked structure that can make decoding
+  easier and more stationary than real neural data.
+- Channel labels are pseudo-cortical identifiers without electrode geometry,
+  tissue location, reference montage, impedance, or acquisition hardware.
+- No missing-consent, privacy, demographic, subgroup-fairness, or longitudinal
+  clinical questions can be answered with these data.
 
-- Config file and all CLI overrides.
-- Dataset fingerprint from the report.
-- Number of trials, channels, samples, and windows.
-- Trial-level accuracy, macro F1, and ROC-AUC.
-- Window-level accuracy for deep models.
-- Seed count and confidence intervals when available.
+## Governance and real-data requirements
+
+Synthetic artifacts may be regenerated and shared under the repository license;
+configs, seeds, software revision, and dataset fingerprint should accompany any
+result. Generated arrays and reports must not be relabelled as measured neural
+recordings.
+
+Before adding human data, document the source and citation, ethics/consent basis,
+license and permitted uses, de-identification, access and retention controls,
+cohort and acquisition details, exclusions, preprocessing lineage, train/test
+grouping, and known representation gaps. Dataset-specific cards are required;
+this synthetic card cannot govern BCI Competition, NWB, OpenNeuro, ECoG, EEG,
+intracortical, or clinical datasets.

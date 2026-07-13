@@ -19,7 +19,7 @@ from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass, field, fields, is_dataclass
 from pathlib import Path
-from typing import Any, get_type_hints
+from typing import Any, cast, get_type_hints
 
 import yaml
 
@@ -274,7 +274,7 @@ def _from_dict(cls: type, data: dict[str, Any]) -> Any:
         value = data[f.name]
         ftype = type_hints.get(f.name, f.type)
         if is_dataclass(ftype) and isinstance(value, dict):
-            kwargs[f.name] = _from_dict(ftype, value)
+            kwargs[f.name] = _from_dict(cast(type, ftype), value)
         elif isinstance(value, list) and _annotation_is_tuple(ftype):
             kwargs[f.name] = tuple(value)
         else:

@@ -10,6 +10,8 @@ from __future__ import annotations
 import platform
 from dataclasses import asdict, dataclass
 
+import torch
+
 
 @dataclass
 class HardwareInfo:
@@ -27,13 +29,11 @@ class HardwareInfo:
         return asdict(self)
 
 
-def resolve_device(requested: str = "auto") -> object:
+def resolve_device(requested: str = "auto") -> torch.device:
     """Resolve a torch.device from a request string.
 
     ``auto`` -> cuda if available, else mps (Apple Silicon), else cpu.
     """
-    import torch
-
     requested = (requested or "auto").lower()
     if requested == "auto":
         if torch.cuda.is_available():
@@ -44,7 +44,7 @@ def resolve_device(requested: str = "auto") -> object:
     return torch.device(requested)
 
 
-def amp_supported(device: object) -> bool:
+def amp_supported(device: torch.device) -> bool:
     """Whether autocast mixed precision is worth enabling on this device."""
     try:
         import torch  # noqa: F401
@@ -53,7 +53,7 @@ def amp_supported(device: object) -> bool:
     return getattr(device, "type", "cpu") == "cuda"
 
 
-def collect_hardware_info(device: object | None = None) -> HardwareInfo:
+def collect_hardware_info(device: torch.device | None = None) -> HardwareInfo:
     """Snapshot the runtime environment for experiment provenance."""
     import os
 

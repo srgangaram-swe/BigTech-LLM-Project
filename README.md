@@ -1,199 +1,163 @@
-# neuro-llm-research-lab
+# SynaptiCast
 
-[![CI](https://github.com/srgangaram-swe/BigTech-LLM-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/srgangaram-swe/BigTech-LLM-Project/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)](pyproject.toml)
+**Closed-Loop Neural Telemetry, Decoding & Forecasting**
+
+[![CI](https://github.com/srgangaram-swe/SynaptiCast/actions/workflows/ci.yml/badge.svg)](https://github.com/srgangaram-swe/SynaptiCast/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.11–3.13-3776ab)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](pyproject.toml)
-[![Lint: ruff](https://img.shields.io/badge/lint-ruff-d7ff64.svg)](pyproject.toml)
+[![Style: Ruff](https://img.shields.io/badge/style-Ruff-d7ff64)](pyproject.toml)
 
-`neuro-llm-research-lab` is a production-style ML research platform for
-BCI-style neural time-series and transformer/LLM-style representation learning.
-It generates reproducible synthetic motor-intent data, preprocesses neural
-signals, trains classical/CNN/transformer decoders, runs self-supervised
-pretraining objectives, evaluates embeddings, and emits publication-ready
-reports with real figures.
+SynaptiCast is an evidence-first research and engineering platform for neural
+signal processing, deep sequence models, probabilistic forecasting, statistical
+validation, and closed-loop BCI systems design. Its primary benchmark asks three
+falsifiable questions on simulated cortical field-potential telemetry:
 
-The default path is laptop-friendly and CPU/MPS-friendly. No private neural data
-or cloud compute is required.
+1. Can an independent receiver decode the post-command neural response?
+2. Can a causal model forecast what the signal will do next from strictly past
+   context and an issued command?
+3. Does the generated response preserve enough structure for the independent
+   receiver to recover the intended command?
 
-## Contents
+The answer is measured with subject-disjoint splits, honest baselines,
+validation-only calibration, subject-clustered confidence intervals, corruption
+stress tests, and latency budgets—not a single favorable accuracy number.
 
-- [Results](#results)
-- [Quickstart](#quickstart)
-- [Why It Matters](#why-it-matters)
-- [Architecture](#architecture)
-- [Benchmark Sweeps](#benchmark-sweeps)
-- [Repository Map](#repository-map)
-- [Documentation](#documentation)
-- [Limitations](#limitations)
-- [Roadmap](#roadmap)
+> This repository is a software and in-silico research benchmark. It does not
+> demonstrate clinical efficacy, safe stimulation, implanted-device performance,
+> or biological comprehension.
 
-## Results
+## Held-out-subject evidence
 
-The tracked example report was generated from `configs/example.yaml` with
-`data.name=example`, seed `1337`, and Apple MPS acceleration. Headline metrics
-are trial-level: deep model window probabilities are pooled per trial before
-scoring, matching the classical baseline's one-prediction-per-trial evaluation.
+The tracked run uses [`configs/telemetry.yaml`](configs/telemetry.yaml), seed
+`2026`, 480 trials, 15 simulated subjects, and three completely held-out test
+subjects. Full evidence: [`reports/telemetry/report.md`](reports/telemetry/report.md).
 
-| model | params | trial accuracy | macro F1 | ROC-AUC OvR | window accuracy |
-|---|---:|---:|---:|---:|---:|
-| baseline (random forest) | - | 1.0000 | 1.0000 | 0.9995 | - |
-| CNN-LSTM | 336,900 | 0.8169 | 0.8005 | 0.9739 | 0.7183 |
-| transformer (masked pretrain + finetune) | 886,148 | 0.7465 | 0.7442 | 0.9359 | 0.6237 |
+| question | result | context |
+|---|---:|---|
+| Future signal forecast | **0.708 skill** | vs. sample-and-hold persistence |
+| Forecast RMSE | **0.595** | command mean 0.740; ridge 0.791 |
+| Forecast R² / correlation | **0.348 / 0.590** | strictly future samples |
+| Nominal 90% interval coverage | **0.921** | validation-calibrated uncertainty |
+| Observed-response decoding | **0.844** | logistic feature baseline wins at 0.938 |
+| In-silico round-trip consistency | **0.927** | not biological understanding |
+| Spectral fidelity / coherence | **0.400 / 0.493** | 1–40 Hz evaluation band |
+| Warm single-trial CPU latency | **0.362 ms p95** | Apple Silicon CPU run |
 
-Full report: [reports/example/report.md](reports/example/report.md)
+The neural forecaster improves MSE over both the command-conditional mean and
+ridge baselines. The transparent response decoder outperforms the neural response
+head in this run; the report keeps that regression visible and machine-readable.
 
-![Average PSD by class](reports/example/figures/psd_by_class.png)
+![Held-out neural forecast with calibrated uncertainty](reports/telemetry/figures/forecast_fan.png)
 
-![Transformer confusion matrix](reports/example/figures/confusion_transformer.png)
+![Observed-response and round-trip command confusion](reports/telemetry/figures/command_confusions.png)
 
-![Transformer benchmark sweep](reports/example/benchmark_sweep/figures/transformer_accuracy.png)
+![Robustness to simulated channel and packet loss](reports/telemetry/figures/corruption_robustness.png)
 
-Single-seed transformer SSL sweep:
+![Subject-clustered confidence intervals](reports/telemetry/figures/headline_intervals.png)
 
-| variant | trial accuracy | window accuracy | macro F1 | probe accuracy |
-|---|---:|---:|---:|---:|
-| supervised from scratch | 0.7606 | 0.6398 | 0.7439 | 0.6419 |
-| masked pretraining | 0.7465 | 0.6237 | 0.7442 | 0.6197 |
-| contrastive pretraining | 0.7746 | 0.6197 | 0.7718 | 0.6137 |
-| next-window pretraining | 0.8592 | 0.6539 | 0.8559 | 0.6338 |
+## What is implemented
 
-Sweep report: [reports/example/benchmark_sweep/benchmark_results.md](reports/example/benchmark_sweep/benchmark_results.md)
-
-## Quickstart
-
-```bash
-git clone https://github.com/srgangaram-swe/BigTech-LLM-Project.git
-cd BigTech-LLM-Project
-python -m venv .venv
-source .venv/bin/activate
-pip install --upgrade pip wheel
-pip install -e ".[dev]"
-```
-
-Run the tiny smoke pipeline:
-
-```bash
-neuro-llm-lab run-full-pipeline --config configs/smoke.yaml
-```
-
-Run the full example pipeline:
-
-```bash
-neuro-llm-lab run-full-pipeline --config configs/example.yaml --set data.name=example
-```
-
-Run individual stages:
-
-```bash
-neuro-llm-lab generate-data --config configs/example.yaml
-neuro-llm-lab preprocess-data --config configs/example.yaml
-neuro-llm-lab train-baseline --config configs/example.yaml
-neuro-llm-lab train-cnn --config configs/example.yaml
-neuro-llm-lab pretrain-transformer --config configs/example.yaml
-neuro-llm-lab finetune-transformer --config configs/example.yaml
-neuro-llm-lab generate-report --config configs/example.yaml
-```
-
-Notebook walkthrough: [notebooks/quickstart.ipynb](notebooks/quickstart.ipynb)
-
-## Why It Matters
-
-BCI teams need engineers who can move from raw multichannel signals to reliable
-decoders, reports, and reproducible experiments. AI lab teams need engineers who
-can build clean PyTorch systems, pretrain sequence models, evaluate
-representations, and make experiments repeatable.
-
-This repository demonstrates both:
-
-- Synthetic neural data with ERD motor-intent structure, artifacts, line noise,
-  subject/session metadata, and deterministic splits.
-- Signal processing utilities for notch/bandpass filtering, spectra, band power,
-  rolling features, normalization, artifact masks, and windowing.
-- Classical feature baselines, CNN/CNN-LSTM decoders, and a patchified
-  time-series transformer.
-- LLM-inspired SSL objectives: masked reconstruction, contrastive learning, and
-  next-window prediction.
-- YAML configs, seeds, checkpointing, schedulers, early stopping, local tracking,
-  figures, reports, CI, Docker, community docs, and benchmark automation.
+- A deterministic, command-aligned cortical field-potential simulator with
+  phase-continuous context/future signals, time-varying mu/beta modulation,
+  evoked transients, subject/session drift, correlated 1/f noise, artifacts,
+  packet loss, and captured ground truth.
+- Subject-level train/validation/test isolation before training or windowing.
+- `NeuralTelemetryCodec`: a channel-aware multi-task model with a full-context
+  phase forecaster, command-conditioned nonlinear residual, heteroscedastic
+  uncertainty, future-only response decoder, and semantic round-trip loss.
+- Persistence, command-mean, ridge, and multinomial logistic baselines trained
+  on the identical split contract.
+- Forecast, spectral, calibration, selective-risk, bootstrap, robustness, and
+  latency evaluation with eleven deterministic publication-grade figures.
+- A legacy offline neural decoding lab with signal filtering, handcrafted
+  features, CNN/CNN-LSTM, transformers, masked/contrastive pretraining,
+  experiment tracking, reports, and benchmark automation.
+- A corrected causal next-patch objective: future attention, centered-convolution
+  leakage, and overlapping-patch leakage are explicitly prevented and tested.
+- Typed YAML configuration, Typer CLI, PyTorch, scikit-learn, Ruff, mypy,
+  pytest, branch-aware coverage, wheel validation, Docker, and GitHub Actions.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A[configs/*.yaml] --> B[Typer CLI / pipeline]
-    B --> C[Synthetic neural trials]
-    C --> D[Preprocess + window]
-    D --> E1[Trial features]
-    D --> E2[Window datasets]
-    E1 --> F1[Classical baseline]
-    E2 --> F2[CNN / CNN-LSTM]
-    E2 --> F3[Transformer encoder]
-    F3 --> G[SSL pretraining]
-    G --> H[Fine-tuning]
-    F1 --> I[Trial-level evaluation]
-    F2 --> I
-    H --> I
-    I --> J[Figures + Markdown/HTML report]
-    I --> K[Local tracking]
+    A[Pre-command telemetry] --> C[Channel-aware context encoder]
+    B[Randomized command] --> D[Command embedding]
+    C --> E[Phase continuation + nonlinear residual]
+    D --> E
+    E --> F[Future mean + variance]
+    F --> G[Independent response decoder]
+    H[Observed future response] --> G
+    G --> I[Decode + round-trip metrics]
+    F --> J[Forecast + spectral + interval metrics]
+    I --> K[Calibration + subject bootstrap]
+    J --> K
+    K --> L[JSON / CSV / 11 figures / report]
 ```
 
-## Benchmark Sweeps
+The forecaster never receives a future target. The response decoder never
+receives context, command, subject, or session metadata. Details and trust
+boundaries are in [`docs/architecture.md`](docs/architecture.md).
+
+## Quickstart
 
 ```bash
-python scripts/run_benchmarks.py \
-  --config configs/example.yaml \
-  --output reports/example/benchmark_sweep \
-  --name-prefix example_benchmark
+git clone https://github.com/srgangaram-swe/SynaptiCast.git
+cd SynaptiCast
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -e ".[dev]"
 ```
 
-The sweep writes `summary.json`, `summary.csv`, a Markdown report, and a figure.
-It compares supervised training from scratch against masked, contrastive, and
-next-window pretraining. See [docs/benchmark_sweeps.md](docs/benchmark_sweeps.md).
+Run the causal telemetry benchmark:
 
-## Repository Map
-
-```text
-src/neuro_llm_lab/      Python package
-configs/                CPU/MPS-friendly YAML configs
-docs/                   Architecture, cards, benchmark, and positioning docs
-notebooks/              Quickstart notebook
-scripts/                Smoke, benchmark, and GitHub issue scripts
-tests/                  Unit and smoke tests
-reports/example/        Tracked example benchmark report and figures
-reports/smoke/          Tracked tiny smoke report
-.github/                CI, issue templates, PR template, Dependabot
+```bash
+synapticast run-telemetry --config configs/telemetry.yaml
 ```
 
-Generated data, checkpoints, and run logs are ignored by Git. Recreate them with
-the CLI when needed.
+Run the tiny integration benchmark or the legacy end-to-end decoding pipeline:
 
-## Documentation
+```bash
+synapticast run-telemetry --config configs/telemetry_smoke.yaml
+synapticast run-full-pipeline --config configs/smoke.yaml
+```
 
-- [Architecture](docs/architecture.md)
-- [Data generation](docs/data_generation.md)
-- [Dataset card](docs/dataset_card.md)
-- [Model card](docs/model_card.md)
-- [Signal processing](docs/signal_processing.md)
-- [Modeling](docs/modeling.md)
-- [Transformer pretraining](docs/transformer_pretraining.md)
-- [Evaluation](docs/evaluation.md)
-- [Benchmark sweeps](docs/benchmark_sweeps.md)
-- [Resume positioning](docs/resume_positioning.md)
-- [Neuralink/BCI positioning](docs/neuralink_positioning.md)
-- [LLM engineering positioning](docs/llm_engineering_positioning.md)
+Validate the engineering contract:
 
-## Limitations
+```bash
+make lint
+make typecheck
+make cov
+python -m build
+python -m twine check dist/*
+```
 
-- The default dataset is synthetic. The repo validates engineering systems, not
-  real-world clinical or assistive-device performance.
-- The baseline is intentionally strong because ERD band-power structure is
-  interpretable through handcrafted features.
-- Cross-subject holdout, calibration, confidence intervals, public BCI adapters,
-  and streaming latency benchmarks are planned work.
+## Evidence map
+
+- [`reports/telemetry/report.md`](reports/telemetry/report.md): interpretation,
+  baseline tables, limitations, and every figure.
+- [`reports/telemetry/summary.json`](reports/telemetry/summary.json): complete
+  config, split subjects, metrics, confidence intervals, robustness, latency,
+  and environment.
+- [`reports/telemetry/benchmark.csv`](reports/telemetry/benchmark.csv): tidy
+  metric rows for downstream analysis.
+- [`docs/telemetry_benchmark.md`](docs/telemetry_benchmark.md): protocol and
+  reproduction contract.
+- [`docs/model_card.md`](docs/model_card.md) and
+  [`docs/dataset_card.md`](docs/dataset_card.md): intended use, failure modes,
+  governance, and real-data gaps.
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md) for the live technical roadmap and
-`scripts/create_github_issues.sh` for bootstrapping the issue backlog with
-GitHub CLI.
+The [roadmap](ROADMAP.md) is backed by six dated GitHub milestones and 39
+assigned work items. It progresses from this causal telemetry sprint to public
+electrophysiology and cross-subject generalization, BIDS/OpenNeuro neuroimaging,
+a typed full-stack BCI control plane, an RTOS-grade `NeuroRT` edge runtime, and a
+reproducible safety-reviewed v1.0. Calling the runtime an “OS” is intentionally
+deferred until its scheduling, driver, fault-containment, and verification
+contracts justify the term.
+
+## License and citation
+
+MIT licensed. Citation metadata are in [`CITATION.cff`](CITATION.cff).

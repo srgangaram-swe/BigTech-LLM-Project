@@ -2,72 +2,88 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, dev, prod]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  lint:
+  quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.13"
           cache: pip
-      - name: Install lint tools
-        run: pip install ruff black
-      - name: Ruff
-        run: ruff check src tests
-      - name: Black
-        run: black --check src tests
+      - name: Install development environment
+        run: python -m pip install --upgrade pip && pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check src tests scripts
+      - name: Format
+        run: ruff format --check src tests scripts
+      - name: Type-check package
+        run: mypy src
+      - name: Build and inspect distribution
+        run: python -m build && python -m twine check dist/*
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install CPU torch
         run: pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Install package (dev)
+      - name: Install package
         run: pip install -e ".[dev]"
-      - name: Run tests
-        run: pytest -q --cov=neuro_llm_lab --cov-report=xml
+      - name: Run branch-aware coverage gate
+        run: >-
+          pytest -q -m "not slow"
+          --cov=neuro_llm_lab --cov-branch
+          --cov-report=term-missing --cov-report=xml
+          --cov-fail-under=55
       - name: Upload coverage
-        if: matrix.python-version == '3.11'
-        uses: actions/upload-artifact@v4
+        if: matrix.python-version == '3.13'
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: coverage.xml
 
-  smoke-pipeline:
+  smoke-pipelines:
     runs-on: ubuntu-latest
-    needs: test
+    timeout-minutes: 15
+    needs: [quality, test]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.13"
           cache: pip
-      - name: Install CPU torch
-        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Install package
-        run: pip install -e .
-      - name: Run smoke pipeline
-        run: neuro-llm-lab run-full-pipeline --config configs/smoke.yaml
-      - name: Upload report + figures
-        uses: actions/upload-artifact@v4
+      - name: Install CPU runtime
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install .
+      - name: Run legacy pipeline smoke test
+        run: synapticast run-full-pipeline --config configs/smoke.yaml
+      - name: Run telemetry benchmark smoke test
+        run: synapticast run-telemetry --config configs/telemetry_smoke.yaml
+      - name: Upload bounded smoke evidence
+        uses: actions/upload-artifact@v7
         with:
-          name: smoke-report
-          path: reports/
+          name: smoke-evidence
+          path: |
+            reports/smoke/
+            reports/telemetry_smoke/

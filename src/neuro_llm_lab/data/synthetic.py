@@ -173,10 +173,14 @@ def _band_oscillation(
     t = np.arange(n_samples) / fs
     sig = np.zeros((n_channels, n_samples))
     for _ in range(n_components):
-        f = rng.uniform(band[0], band[1])
-        phase = rng.uniform(0, 2 * np.pi, size=n_channels)
+        f = float(rng.uniform(band[0], band[1]))
+        phase: np.ndarray = np.asarray(rng.uniform(0, 2 * np.pi, size=n_channels))
         # slow amplitude envelope makes the rhythm wax and wane like real ERD
-        env = 1.0 + 0.3 * np.sin(2 * np.pi * rng.uniform(0.5, 1.5) * t + rng.uniform(0, np.pi))
+        env: np.ndarray = np.asarray(
+            1.0
+            + 0.3
+            * np.sin(2 * np.pi * float(rng.uniform(0.5, 1.5)) * t + float(rng.uniform(0, np.pi)))
+        )
         sig += np.cos(2 * np.pi * f * t[None, :] + phase[:, None]) * env[None, :]
     sig /= n_components
     return sig * gain[:, None]

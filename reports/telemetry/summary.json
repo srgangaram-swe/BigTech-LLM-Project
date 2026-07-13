@@ -1,0 +1,314 @@
+{
+  "project": "SynaptiCast",
+  "scope": "simulated cortical field-potential systems benchmark; not clinical evidence",
+  "config": {
+    "seed": 2026,
+    "output_dir": "reports/telemetry",
+    "device": "cpu",
+    "data": {
+      "n_trials": 480,
+      "n_channels": 8,
+      "fs": 128.0,
+      "context_seconds": 1.0,
+      "future_seconds": 0.5,
+      "n_subjects": 15,
+      "sessions_per_subject": 2,
+      "command_names": [
+        "rest",
+        "left_hand",
+        "right_hand",
+        "feet"
+      ],
+      "split_fractions": [
+        0.6,
+        0.2,
+        0.2
+      ],
+      "noise_std": 0.15,
+      "artifact_probability": 0.0,
+      "packet_loss_probability": 0.0
+    },
+    "model": {
+      "hidden_dim": 96,
+      "command_dim": 16,
+      "n_spectral_bands": 12,
+      "min_log_variance": -7.0,
+      "max_log_variance": 3.0
+    },
+    "training": {
+      "epochs": 60,
+      "batch_size": 32,
+      "learning_rate": 0.002,
+      "weight_decay": 0.0001,
+      "gradient_clip_norm": 1.0,
+      "early_stopping_patience": 12,
+      "early_stopping_min_delta": 0.0001,
+      "gaussian_nll_weight": 1.0,
+      "response_ce_weight": 1.0,
+      "spectral_weight": 0.1,
+      "semantic_weight": 0.1,
+      "num_workers": 0
+    },
+    "evaluation": {
+      "bootstrap_samples": 1000,
+      "calibration_bins": 10,
+      "latency_warmup": 20,
+      "latency_repeats": 200,
+      "corruption_levels": [
+        0.0,
+        0.05,
+        0.1,
+        0.2,
+        0.35
+      ]
+    }
+  },
+  "dataset": {
+    "n_trials": 480,
+    "n_channels": 8,
+    "context_samples": 128,
+    "future_samples": 64,
+    "sampling_rate_hz": 128.0,
+    "split_trials": {
+      "train": 288,
+      "val": 96,
+      "test": 96
+    },
+    "split_subjects": {
+      "train": [
+        0,
+        1,
+        2,
+        6,
+        8,
+        9,
+        11,
+        12,
+        13
+      ],
+      "val": [
+        3,
+        5,
+        14
+      ],
+      "test": [
+        4,
+        7,
+        10
+      ]
+    },
+    "commands": [
+      "rest",
+      "left_hand",
+      "right_hand",
+      "feet"
+    ],
+    "content_sha256": "fcaaec9c1d163a67cb5c7395b902b932a38007840f2a8a0039c80ea0a37b8b41"
+  },
+  "model": {
+    "name": "NeuralTelemetryCodec",
+    "parameters": 377572,
+    "best_epoch": 21,
+    "best_validation_loss": 0.79369588692983,
+    "stopped_early": true
+  },
+  "metrics": {
+    "forecast": {
+      "mae": 0.4679016168817174,
+      "rmse": 0.5953861825372665,
+      "r2": 0.3478733617616163,
+      "pearson_r": 0.5898857799871114,
+      "skill_vs_baseline": 0.7084621325920755
+    },
+    "forecast_baselines": {
+      "persistence": {
+        "mae": 0.8857824477446062,
+        "rmse": 1.1026844880584696,
+        "r2": -1.2368505471912417,
+        "pearson_r": -0.009861326953335223,
+        "skill_vs_baseline": 0.0
+      },
+      "command_mean": {
+        "mae": 0.6112801458230882,
+        "rmse": 0.7400850199020861,
+        "r2": -0.007622055755723167,
+        "pearson_r": 0.05995792890603013,
+        "skill_vs_baseline": 0.5495353692623901
+      },
+      "ridge": {
+        "mae": 0.6411313282122317,
+        "rmse": 0.7909468649807903,
+        "r2": -0.150877383878244,
+        "pearson_r": 0.16190462890953192,
+        "skill_vs_baseline": 0.4854920525095552
+      }
+    },
+    "probabilistic_forecast": {
+      "gaussian_nll": 0.8322965212833626,
+      "interval_coverage": 0.9213053385416666,
+      "interval_mean_width": 2.005010475310864,
+      "interval_level": 0.9
+    },
+    "spectral_forecast": {
+      "spectral_fidelity": 0.4002508733501669,
+      "log_psd_rmse": 1.830293061938119,
+      "mean_coherence": 0.49325838466216093
+    },
+    "response_decoder": {
+      "multiclass_nll": 0.48045927028174623,
+      "brier_score": 0.2277930096409954,
+      "expected_calibration_error": 0.08417367655369312,
+      "accuracy": 0.84375,
+      "mean_confidence": 0.8800674892578684
+    },
+    "round_trip": {
+      "multiclass_nll": 0.16205279404041606,
+      "brier_score": 0.10095528707506496,
+      "expected_calibration_error": 0.037570061166121584,
+      "accuracy": 0.9270833333333334,
+      "mean_confidence": 0.9458736448113889
+    },
+    "classical_response_baseline": {
+      "multiclass_nll": 0.1216125726000971,
+      "brier_score": 0.07316927017565152,
+      "expected_calibration_error": 0.04385804819564025,
+      "accuracy": 0.9375,
+      "mean_confidence": 0.9390928130596876
+    },
+    "temperature": {
+      "response": 1.5887778199759224,
+      "round_trip": 1.5746386410330506,
+      "forecast_std_scale": 1.1450016686085107
+    },
+    "confidence_intervals": {
+      "response_accuracy": {
+        "estimate": 0.84375,
+        "ci_lower": 0.75,
+        "ci_upper": 0.90625,
+        "confidence_level": 0.95,
+        "n_bootstrap": 1000.0
+      },
+      "round_trip_accuracy": {
+        "estimate": 0.9270833333333334,
+        "ci_lower": 0.9166666666666666,
+        "ci_upper": 0.9375,
+        "confidence_level": 0.95,
+        "n_bootstrap": 1000.0
+      },
+      "forecast_rmse": {
+        "estimate": 0.5953861825372665,
+        "ci_lower": 0.5584600310315034,
+        "ci_upper": 0.6201176383469004,
+        "confidence_level": 0.95,
+        "n_bootstrap": 1000.0
+      },
+      "mse_reduction_vs_command_mean": {
+        "estimate": 0.1932411345963677,
+        "ci_lower": 0.16093690786510706,
+        "ci_upper": 0.22275683283805847,
+        "confidence_level": 0.95,
+        "n_bootstrap": 1000.0
+      },
+      "mse_reduction_vs_ridge": {
+        "estimate": 0.27111223712563515,
+        "ci_lower": 0.24841490713879466,
+        "ci_upper": 0.2895366963930428,
+        "confidence_level": 0.95,
+        "n_bootstrap": 1000.0
+      }
+    },
+    "latency": {
+      "latency_mean_ms": 0.3391141594329383,
+      "latency_p50_ms": 0.33627050288487226,
+      "latency_p90_ms": 0.35382948408368975,
+      "latency_p95_ms": 0.36159969167783856,
+      "latency_p99_ms": 0.42606575007084757,
+      "throughput_items_per_second": 2948.8594686585343
+    },
+    "robustness": {
+      "severity": [
+        0.0,
+        0.05,
+        0.1,
+        0.2,
+        0.35
+      ],
+      "forecast_skill": [
+        0.7084621325920755,
+        0.701279853904327,
+        0.6877802387005184,
+        0.6638466875552155,
+        0.6466716359174348
+      ],
+      "round_trip_accuracy": [
+        0.9270833333333334,
+        0.9479166666666666,
+        0.9166666666666666,
+        0.9375,
+        0.9479166666666666
+      ]
+    },
+    "channel_importance": [
+      -0.02083333333333337,
+      0.0625,
+      0.05208333333333337,
+      0.125,
+      0.0625,
+      0.04166666666666663,
+      0.07291666666666663,
+      0.0625
+    ]
+  },
+  "runtime_seconds": 3.437088875012705,
+  "environment": {
+    "python": "3.13.11",
+    "torch": "2.12.1",
+    "device": "cpu"
+  },
+  "figures": [
+    {
+      "caption": "Multi-task optimization on subject-disjoint validation data",
+      "path": "figures/learning_curves.png"
+    },
+    {
+      "caption": "Held-out-subject probabilistic neural forecast",
+      "path": "figures/forecast_fan.png"
+    },
+    {
+      "caption": "Observed versus forecast spectral density",
+      "path": "figures/spectral_fidelity.png"
+    },
+    {
+      "caption": "Validation-calibrated response decoder reliability",
+      "path": "figures/reliability.png"
+    },
+    {
+      "caption": "Risk when abstaining on uncertain commands",
+      "path": "figures/selective_risk.png"
+    },
+    {
+      "caption": "Observed-response decoding and in-silico round-trip consistency",
+      "path": "figures/command_confusions.png"
+    },
+    {
+      "caption": "Permutation importance by simulated cortical channel",
+      "path": "figures/channel_importance.png"
+    },
+    {
+      "caption": "Held-out response representations",
+      "path": "figures/response_embedding.png"
+    },
+    {
+      "caption": "Warm single-trial CPU inference latency",
+      "path": "figures/latency.png"
+    },
+    {
+      "caption": "Robustness to channel and packet loss",
+      "path": "figures/corruption_robustness.png"
+    },
+    {
+      "caption": "Subject-clustered headline confidence intervals",
+      "path": "figures/headline_intervals.png"
+    }
+  ]
+}

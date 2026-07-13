@@ -3,12 +3,12 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "neuro-llm-research-lab"
-version = "0.1.0"
-description = "A research platform bridging neural signal processing and modern transformer / LLM-style representation learning."
+name = "synapticast"
+version = "0.2.0"
+description = "Leakage-safe neural telemetry decoding, probabilistic forecasting, and closed-loop systems research."
 readme = "README.md"
-requires-python = ">=3.10"
-license = { text = "MIT" }
+requires-python = ">=3.11"
+license = "MIT"
 authors = [{ name = "srgangaram" }]
 keywords = [
     "machine-learning",
@@ -23,7 +23,6 @@ keywords = [
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
@@ -48,21 +47,23 @@ tracking = ["mlflow>=2.5"]
 wandb = ["wandb>=0.15"]
 wavelet = ["PyWavelets>=1.4"]
 dev = [
-    "pytest>=7.3",
-    "pytest-cov>=4.1",
-    "ruff>=0.1.0",
-    "black>=23.7",
-    "mypy>=1.5",
-    "pre-commit>=3.3",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.15.0",
+    "mypy>=1.18",
+    "pre-commit>=4.2",
+    "build>=1.3",
+    "twine>=6.1",
 ]
 
 [project.scripts]
 neuro-llm-lab = "neuro_llm_lab.cli:app"
+synapticast = "neuro_llm_lab.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/srgangaram-swe/BigTech-LLM-Project"
-Repository = "https://github.com/srgangaram-swe/BigTech-LLM-Project"
-Documentation = "https://github.com/srgangaram-swe/BigTech-LLM-Project/tree/main/docs"
+Homepage = "https://github.com/srgangaram-swe/SynaptiCast"
+Repository = "https://github.com/srgangaram-swe/SynaptiCast"
+Documentation = "https://github.com/srgangaram-swe/SynaptiCast/tree/main/docs"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -90,15 +91,14 @@ ignore = ["E501", "B008", "C401", "C408"]
 [tool.ruff.lint.isort]
 known-first-party = ["neuro_llm_lab"]
 
-[tool.black]
-line-length = 100
-target-version = ["py310"]
+[tool.ruff.format]
+docstring-code-format = true
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.13"
 warn_unused_configs = true
 ignore_missing_imports = true
-disallow_untyped_defs = false
+check_untyped_defs = true
 no_implicit_optional = true
 files = ["src"]
 

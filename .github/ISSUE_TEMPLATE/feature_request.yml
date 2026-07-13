@@ -1,7 +1,7 @@
 name: "✨ Feature request"
 description: Propose a new capability, model, or engineering improvement.
 title: "[feat]: "
-labels: ["enhancement"]
+labels: ["type:feature"]
 body:
   - type: textarea
     id: problem
@@ -22,19 +22,23 @@ body:
     attributes:
       label: Area
       options:
-        - data / synthetic generation
-        - signal processing
-        - models (baseline / CNN / transformer)
-        - self-supervised learning
-        - training infrastructure
-        - evaluation / metrics
-        - visualization / reporting
-        - experiment tracking / MLOps
-        - CLI / config
-        - docs
+        - area:data
+        - area:evaluation
+        - area:model
+        - area:signal-processing
+        - area:neuroimaging
+        - area:platform
+        - area:edge-runtime
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
       label: Alternatives considered
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance evidence
+      description: Tests, baselines, metrics, observability, documentation, or failure cases required for completion.
+    validations:
+      required: true
