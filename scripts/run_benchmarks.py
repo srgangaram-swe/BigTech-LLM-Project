@@ -207,7 +207,7 @@ def _markdown(rows: list[dict[str, Any]], args: argparse.Namespace, fig_rel: Pat
         "## Command",
         "",
         "```bash",
-        "python scripts/run_benchmarks.py " f"--config {args.config} --output {args.output}",
+        f"python scripts/run_benchmarks.py --config {args.config} --output {args.output}",
         "```",
         "",
         "## Summary",

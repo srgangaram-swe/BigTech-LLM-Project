@@ -98,15 +98,24 @@ class TimeSeriesTransformer(nn.Module):
     # Core encoder
     # ------------------------------------------------------------------ #
     def encode(
-        self, x: torch.Tensor, patch_mask: torch.Tensor | None = None
+        self,
+        x: torch.Tensor,
+        patch_mask: torch.Tensor | None = None,
+        *,
+        causal: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Run the encoder.
 
         Returns ``(cls_embedding, patch_tokens, raw_patches)``.
         ``patch_mask`` (B, N) bool marks patches to replace with the mask token.
+        When ``causal`` is true, token ``i`` cannot attend to later patches.
         """
         if self.conv_stem is not None:
-            token_source = self.conv_stem(x)
+            # The standard stem uses centered convolutions and is intentionally
+            # bidirectional for classification/reconstruction. Bypass it for
+            # autoregressive objectives so boundary samples cannot leak from a
+            # future patch into its predecessor.
+            token_source = x if causal else self.conv_stem(x)
             tokens, _ = self.patch_embed(token_source)
             raw_patches = self.patch_embed.unfold(x)
         else:
@@ -120,7 +129,19 @@ class TimeSeriesTransformer(nn.Module):
         seq = torch.cat([cls, tokens], dim=1)  # (B, N+1, d)
         seq = self.pos_enc(seq)
         seq = self.input_dropout(seq)
-        encoded = self.encoder(seq)
+        attention_mask = None
+        if causal:
+            sequence_length = seq.shape[1]
+            attention_mask = torch.triu(
+                torch.ones(
+                    sequence_length,
+                    sequence_length,
+                    dtype=torch.bool,
+                    device=seq.device,
+                ),
+                diagonal=1,
+            )
+        encoded = self.encoder(seq, mask=attention_mask)
         encoded = self.norm(encoded)
         return encoded[:, 0], encoded[:, 1:], raw_patches
 
@@ -166,6 +187,13 @@ class TimeSeriesTransformer(nn.Module):
         """
         if self.recon_head is None:
             raise RuntimeError("Model built without a reconstruction head")
-        _, patch_tokens, raw_patches = self.encode(x)
+        if self.patch_embed.patch_stride < self.patch_embed.patch_size:
+            raise RuntimeError(
+                "next-window prediction requires non-overlapping patches; "
+                "set patch_stride >= patch_size"
+            )
+        # Without the causal mask, patch i can attend directly to its i+1
+        # target and the objective is invalid as a forecasting benchmark.
+        _, patch_tokens, raw_patches = self.encode(x, causal=True)
         pred = self.recon_head(patch_tokens)
         return pred[:, :-1], raw_patches[:, 1:]

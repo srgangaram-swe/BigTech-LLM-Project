@@ -179,29 +179,32 @@ class SSLTrainer:
         return running / max(1, n)
 
     def _compute_loss(self, x: torch.Tensor) -> torch.Tensor:
+        model: Any = self.model
         objective = self.ssl.objective
         if objective == "masked":
             return self._masked_loss(x)
         if objective == "next_window":
-            pred, target = self.model.next_window_predict(x)
+            pred, target = model.next_window_predict(x)
             return F.mse_loss(pred, target)
         if objective == "contrastive":
             return self._contrastive_loss(x)
         raise ValueError(f"Unknown SSL objective: {objective}")
 
     def _masked_loss(self, x: torch.Tensor) -> torch.Tensor:
-        n_patches = self.model.n_patches
+        model: Any = self.model
+        n_patches = int(model.n_patches)
         mask = make_patch_mask(
             x.size(0), n_patches, self.ssl.mask_ratio, self.ssl.mask_span, self.generator
         ).to(self.device)
-        recon, target = self.model.masked_reconstruct(x, mask)
+        recon, target = model.masked_reconstruct(x, mask)
         diff2 = (recon - target) ** 2  # (B, N, patch_dim)
         m = mask.unsqueeze(-1).float()
         return (diff2 * m).sum() / (m.sum() * recon.size(-1) + 1e-8)
 
     def _contrastive_loss(self, x: torch.Tensor) -> torch.Tensor:
+        model: Any = self.model
         v1 = augment_window(x, self.generator)
         v2 = augment_window(x, self.generator)
-        z1 = self.model.project(v1)
-        z2 = self.model.project(v2)
+        z1 = model.project(v1)
+        z2 = model.project(v2)
         return nt_xent_loss(z1, z2, self.ssl.contrastive_temp)

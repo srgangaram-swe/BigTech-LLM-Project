@@ -92,6 +92,33 @@ def test_factory_and_ssl_helpers():
     assert nt_xent_loss(z1, z2).item() > 0
 
 
+def test_next_patch_prediction_is_causally_invariant():
+    """Changing a future target cannot alter its preceding prediction."""
+    torch.manual_seed(11)
+    model = TimeSeriesTransformer(
+        n_channels=4,
+        window_size=64,
+        n_classes=3,
+        d_model=32,
+        n_heads=4,
+        n_layers=1,
+        patch_size=16,
+        patch_stride=16,
+        dropout=0.0,
+    ).eval()
+    original = torch.randn(2, 4, 64)
+    changed = original.clone()
+    changed[:, :, -16:] += 100.0
+
+    with torch.no_grad():
+        original_prediction, _ = model.next_window_predict(original)
+        changed_prediction, _ = model.next_window_predict(changed)
+
+    # This prediction is emitted by the penultimate patch and targets the
+    # modified final patch. Causal attention makes it independent of the target.
+    torch.testing.assert_close(original_prediction[:, -1], changed_prediction[:, -1])
+
+
 def test_supervised_trainer_runs_one_epoch(tmp_path, fast_training_config):
     windowed = _toy_windowed()
     loaders = make_dataloaders(windowed, batch_size=fast_training_config.batch_size)

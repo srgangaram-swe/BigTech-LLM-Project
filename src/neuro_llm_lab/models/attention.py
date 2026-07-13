@@ -26,7 +26,7 @@ def _capture_attention():
             captured.append(weights.detach())
         return out, weights
 
-    torch.nn.MultiheadAttention.forward = patched  # type: ignore[method-assign]
+    torch.nn.MultiheadAttention.forward = patched  # type: ignore[assignment]
     try:
         yield captured
     finally:
@@ -42,8 +42,9 @@ def collect_attention(model: torch.nn.Module, x: torch.Tensor) -> list[torch.Ten
     """
     model.eval()
     with _capture_attention() as captured:
-        if hasattr(model, "encode"):
-            model.encode(x)
+        encoder = getattr(model, "encode", None)
+        if callable(encoder):
+            encoder(x)
         else:  # pragma: no cover - fallback for non-transformer models
             model(x)
     return [w.cpu() for w in captured]

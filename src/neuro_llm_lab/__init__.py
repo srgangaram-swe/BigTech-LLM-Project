@@ -1,4 +1,4 @@
-"""neuro-llm-research-lab.
+"""SynaptiCast — neural telemetry decoding and forecasting.
 
 A research platform that bridges neural signal processing and modern
 transformer / LLM-style representation learning. It provides:
@@ -16,6 +16,6 @@ keep ``import neuro_llm_lab`` cheap (no torch import unless models are used).
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = ["__version__"]

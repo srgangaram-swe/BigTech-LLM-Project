@@ -2,9 +2,13 @@
 default_language_version:
   python: python3
 
+# Historical generated reports and the legacy notebook intentionally preserve
+# their byte-for-byte tracked form. CI validates regenerated telemetry evidence.
+exclude: ^(?:reports/(?:example|smoke)/|reports/\.gitkeep$|data/(?:raw|processed)/\.gitkeep$|models/\.gitkeep$|notebooks/)
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.6.0
+    rev: v6.0.0
     hooks:
       - id: trailing-whitespace
       - id: end-of-file-fixer
@@ -17,21 +21,8 @@ repos:
       - id: mixed-line-ending
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.6.9
+    rev: v0.15.4
     hooks:
       - id: ruff
         args: [--fix]
       - id: ruff-format
-
-  - repo: https://github.com/psf/black
-    rev: 24.8.0
-    hooks:
-      - id: black
-
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.11.2
-    hooks:
-      - id: mypy
-        additional_dependencies: [numpy, types-PyYAML]
-        args: [--ignore-missing-imports]
-        files: ^src/

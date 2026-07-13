@@ -174,13 +174,13 @@ class SupervisedTrainer:
         """Return predictions, probabilities, targets, and pooled embeddings."""
         self.model.eval()
         logits_l, y_l, emb_l = [], [], []
-        has_embed = hasattr(self.model, "embed")
+        embed = getattr(self.model, "embed", None)
         for x, y in loader:
             x = x.to(self.device)
             logits_l.append(self.model(x).float().cpu())
             y_l.append(y)
-            if has_embed:
-                emb_l.append(self.model.embed(x).float().cpu())
+            if callable(embed):
+                emb_l.append(embed(x).float().cpu())
         logits = torch.cat(logits_l).numpy()
         proba = _softmax(logits)
         out = {

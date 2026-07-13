@@ -1,4 +1,4 @@
-# neuro-llm-research-lab — developer entry points
+# SynaptiCast — developer entry points
 # All targets assume a virtual environment. Run `make setup` first.
 
 PY ?= python
@@ -25,14 +25,14 @@ setup-cpu-torch: ## Install the CPU-only build of PyTorch (laptop friendly)
 	$(ACT) && pip install torch --index-url https://download.pytorch.org/whl/cpu
 
 .PHONY: lint
-lint: ## Run ruff + black --check
-	$(ACT) && ruff check src tests
-	$(ACT) && black --check src tests
+lint: ## Run Ruff lint and formatting checks
+	$(ACT) && ruff check src tests scripts
+	$(ACT) && ruff format --check src tests scripts
 
 .PHONY: format
-format: ## Auto-format with ruff + black
-	$(ACT) && ruff check --fix src tests
-	$(ACT) && black src tests
+format: ## Auto-format with Ruff
+	$(ACT) && ruff check --fix src tests scripts
+	$(ACT) && ruff format src tests scripts
 
 .PHONY: typecheck
 typecheck: ## Static type-check with mypy
@@ -48,7 +48,7 @@ test-fast: ## Run tests excluding slow ones
 
 .PHONY: cov
 cov: ## Run tests with coverage report
-	$(ACT) && pytest --cov=neuro_llm_lab --cov-report=term-missing
+	$(ACT) && pytest --cov=neuro_llm_lab --cov-branch --cov-report=term-missing --cov-fail-under=55
 
 .PHONY: generate-data
 generate-data: ## Generate the synthetic neural dataset
@@ -78,9 +78,9 @@ clean-artifacts: ## Remove generated data/models/reports (keeps .gitkeep)
 
 .PHONY: docker-build
 docker-build: ## Build the Docker image
-	docker build -t neuro-llm-research-lab:latest .
+	docker build -t synapticast:latest .
 
 .PHONY: docker-pipeline
 docker-pipeline: ## Run the smoke pipeline inside Docker
-	docker run --rm -v $(PWD)/reports:/app/reports neuro-llm-research-lab:latest \
-		neuro-llm-lab run-full-pipeline --config configs/smoke.yaml
+	docker run --rm -v $(PWD)/reports:/app/reports synapticast:latest \
+		run-full-pipeline --config configs/smoke.yaml

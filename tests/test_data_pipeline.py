@@ -33,6 +33,17 @@ def test_raw_dataset_npz_roundtrip(tmp_path, small_data_config):
     assert loaded.metadata.columns.tolist() == ds.metadata.columns.tolist()
 
 
+def test_raw_dataset_torch_roundtrip_uses_safe_loader(tmp_path, small_data_config):
+    ds = generate_dataset(small_data_config)
+    save_raw_dataset(ds, tmp_path, fmt="torch", cfg=small_data_config)
+
+    loaded = load_raw_dataset(tmp_path)
+
+    np.testing.assert_allclose(loaded.X, ds.X)
+    np.testing.assert_array_equal(loaded.y, ds.y)
+    np.testing.assert_array_equal(loaded.splits, ds.splits)
+
+
 def test_preprocessing_normalizes_training_split_and_windows(
     small_data_config,
     preprocess_config,

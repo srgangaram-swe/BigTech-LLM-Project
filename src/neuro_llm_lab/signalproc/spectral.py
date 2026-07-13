@@ -3,11 +3,8 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy.integrate import trapezoid
 from scipy.signal import stft, welch
-
-# numpy>=2.0 renamed ``trapz`` to ``trapezoid`` (and removed ``trapz`` in 2.x).
-# Support both old and new numpy without triggering the removed attribute.
-_trapz = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
 
 
 def spectrogram(
@@ -60,7 +57,7 @@ def band_power(
     mask = (freqs >= lo) & (freqs <= hi)
     if not mask.any():
         return np.zeros(psd.shape[:-1])
-    return _trapz(psd[..., mask], freqs[mask], axis=-1)
+    return trapezoid(psd[..., mask], freqs[mask], axis=-1)
 
 
 def relative_band_power(

@@ -1,0 +1,47 @@
+# Recruiter-facing, CPU-friendly SynaptiCast benchmark. All test subjects are
+# held out before training; reported intervals cluster by held-out subject.
+seed: 2026
+output_dir: reports/telemetry
+device: cpu
+
+data:
+  n_trials: 480
+  n_channels: 8
+  fs: 128.0
+  context_seconds: 1.0
+  future_seconds: 0.5
+  n_subjects: 15
+  sessions_per_subject: 2
+  command_names: [rest, left_hand, right_hand, feet]
+  split_fractions: [0.6, 0.2, 0.2]
+  noise_std: 0.15
+  artifact_probability: 0.0
+  packet_loss_probability: 0.0
+
+model:
+  hidden_dim: 96
+  command_dim: 16
+  n_spectral_bands: 12
+  min_log_variance: -7.0
+  max_log_variance: 3.0
+
+training:
+  epochs: 60
+  batch_size: 32
+  learning_rate: 0.002
+  weight_decay: 0.0001
+  gradient_clip_norm: 1.0
+  early_stopping_patience: 12
+  early_stopping_min_delta: 0.0001
+  gaussian_nll_weight: 1.0
+  response_ce_weight: 1.0
+  spectral_weight: 0.1
+  semantic_weight: 0.1
+  num_workers: 0
+
+evaluation:
+  bootstrap_samples: 1000
+  calibration_bins: 10
+  latency_warmup: 20
+  latency_repeats: 200
+  corruption_levels: [0.0, 0.05, 0.1, 0.2, 0.35]

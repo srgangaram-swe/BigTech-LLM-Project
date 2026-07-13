@@ -47,6 +47,8 @@ reports/*
 !reports/smoke/figures/*.png
 !reports/example/
 !reports/example/**
+!reports/telemetry/
+!reports/telemetry/**
 runs/
 mlruns/
 wandb/
